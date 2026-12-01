@@ -52,7 +52,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     try {
       const body: Record<string, unknown> = { model: request.model, messages: requestMessages(request) };
       if (request.tools.length) {
-        body.tools = request.tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: z.toJSONSchema(tool.inputSchema) } }));
+        body.tools = request.tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.jsonSchema ?? z.toJSONSchema(tool.inputSchema) } }));
         body.tool_choice = "auto";
       }
       const response = await this.#fetch(`${this.#baseUrl}/chat/completions`, {
