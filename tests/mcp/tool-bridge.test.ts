@@ -24,6 +24,7 @@ describe("MCP tool bridge", () => {
     await client.connect();
     const registry = new ToolRegistry();
     const cleanup = await registerMcpTools("local", client, registry);
+    expect(registry.list()[0]?.jsonSchema).toMatchObject({ type: "object", required: ["a", "b"] });
     await expect(registry.execute("mcp.local.multiply", { a: 6, b: 7 }, { sessionId: "mcp-test" })).resolves.toBe("42");
     await expect(registry.execute("mcp.local.multiply", { a: "6", b: 7 }, { sessionId: "mcp-test" })).rejects.toThrow(/must be a finite number/);
     cleanup();
