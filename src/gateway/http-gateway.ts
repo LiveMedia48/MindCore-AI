@@ -39,9 +39,11 @@ export class HttpGateway {
   readonly #options: Required<Pick<HttpGatewayOptions, "host" | "port" | "maxBodyBytes" | "maxTurns" | "rateLimitPerMinute">> & HttpGatewayOptions;
   constructor(options: HttpGatewayOptions) {
     const host = options.host ?? "127.0.0.1";
+    const rateLimit = options.rateLimitPerMinute ?? 60;
+    if (!Number.isInteger(rateLimit) || rateLimit < 1 || rateLimit > 10000) throw new Error("rateLimitPerMinute must be between 1 and 10000");
     const loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
     if (!loopback && (!options.allowRemote || !options.authToken)) throw new Error("Remote gateway binding requires allowRemote=true and an auth token");
-    this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12, rateLimitPerMinute: options.rateLimitPerMinute ?? 60 };
+    this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12, rateLimitPerMinute: rateLimit };
     this.#server = createServer((request, response) => { void this.#handle(request, response); });
     this.#server.requestTimeout = 30_000;
     this.#server.headersTimeout = 15_000;
