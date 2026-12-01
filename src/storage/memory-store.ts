@@ -52,7 +52,7 @@ export class FileMemoryStore {
   }
   async search(query: string, limit = 10): Promise<MemoryRecord[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Memory search limit must be between 1 and 100");
-    const terms = [...new Set(query.toLowerCase().match(/[\\p{L}\\p{N}]{2,}/gu) ?? [])];
+    const terms = [...new Set(query.toLowerCase().split(/\s+/).map((term) => term.trim()).filter((term) => term.length >= 2))];
     if (!terms.length) return [];
     const records = await this.list();
     return records.map((record) => {
