@@ -372,8 +372,9 @@ async function main(): Promise<void> {
       const embeddings = new OpenAICompatibleEmbeddingAdapter({ baseUrl: config.provider.baseUrl, model: embeddingModel, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
       const vectors = new FileVectorMemoryStore(join(config.dataDir, "vector-memory", "records.json"), embeddings);
       if (action === "vector-add") {
-        const record = await vectors.add(process.argv.slice(4).join(" "));
-        stdout.write(`Saved semantic memory ${record.id}\n`);
+        const records = await vectors.addChunks(process.argv.slice(4).join(" "));
+        const parentId = String(records[0]?.metadata?.parentId ?? records[0]?.id ?? "unknown");
+        stdout.write(`Saved semantic memory group ${parentId} (${records.length} chunk${records.length === 1 ? "" : "s"})\n`);
         return;
       }
       if (action === "vector-search") {
