@@ -358,7 +358,8 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - [x] Per-record semantic memory TTL expiry and manual purge
 - [ ] Reranking, background retention and index compaction
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
-- [x] Five-field cron schedules with IANA timezone support\n- [ ] Scheduler web management, distributed locking and webhook triggers
+- [x] Five-field cron schedules with IANA timezone support
+- [ ] Scheduler web management, distributed locking and webhook triggers
 - [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
