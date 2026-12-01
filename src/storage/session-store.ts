@@ -1,5 +1,5 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import type { AgentMessage } from "../core/types.js";
 
 interface StoredSessionMessage { sessionId: string; timestamp: string; message: AgentMessage; }
@@ -10,7 +10,7 @@ export class FileSessionStore {
   #file(sessionId: string): string {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(sessionId)) throw new Error("Invalid session id");
     const path = resolve(this.#directory, `${sessionId}.jsonl`);
-    if (!path.startsWith(this.#directory + "/")) throw new Error("Session path escaped data directory");
+    if (dirname(path) !== this.#directory) throw new Error("Session path escaped data directory");
     return path;
   }
   async append(sessionId: string, message: AgentMessage): Promise<void> {
