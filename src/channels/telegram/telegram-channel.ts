@@ -106,8 +106,16 @@ export class TelegramChannel implements ChannelAdapter {
       } catch (error) {
         if (signal.aborted) break;
         await new Promise<void>((resolveDelay) => {
-          const timer = setTimeout(resolveDelay, retryDelayMs);
-          signal.addEventListener("abort", () => { clearTimeout(timer); resolveDelay(); }, { once: true });
+          const onAbort = () => {
+            clearTimeout(timer);
+            signal.removeEventListener("abort", onAbort);
+            resolveDelay();
+          };
+          const timer = setTimeout(() => {
+            signal.removeEventListener("abort", onAbort);
+            resolveDelay();
+          }, retryDelayMs);
+          signal.addEventListener("abort", onAbort, { once: true });
         });
         retryDelayMs = Math.min(retryDelayMs * 2, 30_000);
       }
