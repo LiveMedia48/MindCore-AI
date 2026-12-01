@@ -280,7 +280,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 
 - Model-neutral agent loop with token streaming
 - Bounded multi-agent task delegation with approval-gated handoffs
-- Schema-validated tool registry with allowlist/denylist policies
+- Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
 - Local JSONL session persistence
@@ -329,6 +329,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 | [Automation](docs/AUTOMATION.md) | Persistent scheduler API and delivery semantics |
 | [MCP](docs/MCP.md) | MCP stdio client, tool bridge and security limits |
 | [Semantic Memory](docs/SEMANTIC_MEMORY.md) | Embedding setup, vector commands and retrieval limits |
+| [Filesystem Tools](docs/FILESYSTEM_TOOLS.md) | Workspace boundaries and file operation approvals |
 
 ---
 
