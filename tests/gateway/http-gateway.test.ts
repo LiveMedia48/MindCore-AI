@@ -211,6 +211,7 @@ describe("HttpGateway", () => {
     const url = `http://127.0.0.1:${address.port}/v1/chat/completions`;
     const options = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) };
     expect((await fetch(url, options)).status).toBe(200);
+    expect((await fetch(`http://127.0.0.1:${address.port}/v1/models`)).status).toBe(429);
     expect((await fetch(url, options)).status).toBe(429);
   });
 });
