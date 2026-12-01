@@ -21,7 +21,7 @@ export class AgentCoordinator {
     if (!agent) throw new Error(`Unknown agent: ${task.agentId}`);
     if (!task.task.trim()) throw new Error("Agent task cannot be empty");
     const messages: AgentMessage[] = [{ role: "system", content: agent.systemPrompt }, { role: "user", content: task.task }];
-    return agent.runtime.run({ sessionId: task.sessionId, model: agent.model, messages, ...(task.maxTurns ? { maxTurns: task.maxTurns } : {}), ...(signal ? { signal } : {}) });
+    return agent.runtime.run({ sessionId: task.sessionId, model: agent.model, messages, ...(task.maxTurns !== undefined ? { maxTurns: task.maxTurns } : {}), ...(signal ? { signal } : {}) });
   }
   async runParallel(tasks: AgentTask[], options: ParallelAgentOptions = {}): Promise<AgentTaskResult[]> {
     const maxConcurrency = options.maxConcurrency ?? 4;
