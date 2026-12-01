@@ -24,6 +24,11 @@ describe("cron expression parser", () => {
     expect(new Date(nextCronOccurrence("0 9 */2 * 1", "UTC", after)).toISOString()).toBe("2026-12-03T09:00:00.000Z");
   });
 
+  it("fails bounded search for impossible calendar dates", () => {
+    const after = Date.parse("2026-03-01T00:00:00.000Z");
+    expect(() => nextCronOccurrence("0 0 31 2 *", "UTC", after)).toThrow(/within eight years/);
+  });
+
   it("rejects invalid fields, ranges, and timezones", () => {
     expect(() => parseCronExpression("* * * *")).toThrow(/five fields/);
     expect(() => parseCronExpression("61 * * * *")).toThrow(/out of range/);
