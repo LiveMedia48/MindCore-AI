@@ -46,13 +46,21 @@ function localDateKey(parts: Record<string, string>): number {
 }
 
 function nextLocalDay(candidate: number, parts: Record<string, string>, formatter: Intl.DateTimeFormat): number {
+  const year = Number(parts.year), month = Number(parts.month), day = Number(parts.day);
   const currentDate = localDateKey(parts);
-  let next = candidate + 23 * 60 * 60 * 1000;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  const localAsUtc = Date.UTC(year, month - 1, day, Number(parts.hour), Number(parts.minute));
+  const offsetMs = localAsUtc - candidate;
+  let next = Date.UTC(year, month - 1, day + 1, 0, 0) - offsetMs;
+  if (next <= candidate) next = candidate + 60_000;
+  for (let attempt = 0; attempt < 180; attempt += 1) {
     const nextParts = Object.fromEntries(formatter.formatToParts(new Date(next)).map((part) => [part.type, part.value]));
     const difference = (localDateKey(nextParts) - currentDate) / 86_400_000;
-    if (difference === 1) return next;
-    next += difference < 1 ? 60 * 60 * 1000 : -60 * 60 * 1000;
+    const hour = Number(nextParts.hour), minute = Number(nextParts.minute);
+    if (difference === 1 && hour === 0 && minute === 0) return next;
+    if (difference === 1 && hour > 0) return next;
+    if (difference === 1 && hour === 0 && minute > 0) next -= 60_000;
+    else if (difference < 1) next += 60_000;
+    else next -= 60_000;
   }
   return candidate + 24 * 60 * 60 * 1000;
 }
