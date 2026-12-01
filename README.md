@@ -1,19 +1,45 @@
 # MindCore AI
 
-An independent, self-hostable AI Agent platform focused on intelligent automation, multi-agent orchestration, persistent memory, multimodal capabilities, secure tool execution, and extensible integrations.
+**Independent, self-hostable AI agent platform — built from the ground up.**
 
-MindCore AI is being developed from the ground up, using OpenClaw and other mature open-source projects as architecture and capability references. It will not require a proprietary MindCore API or hosted service.
+MindCore AI is designed to combine a capable agent runtime, durable memory, multi-agent orchestration, secure tools, automation, integrations, and multimodal workflows in one modular platform. OpenClaw and other open-source projects are research references; this repository is not a fork or rebrand.
 
-## Project status
+## Current status
 
-Early development — architecture research and implementation roadmap in progress.
+**Early alpha — foundation implementation in progress.** The repository currently includes a model-neutral agent loop, a schema-validated tool registry, an OpenAI-compatible provider adapter, local JSONL session persistence, runtime configuration validation, an event bus, approval gates for sensitive tools, and an interactive CLI chat command.
 
-See [Architecture Research & Roadmap](docs/ARCHITECTURE_RESEARCH_AND_ROADMAP.md) for the technical direction, reference projects, licensing rules, and delivery phases.
+These are foundation components, not a claim that the full target platform is complete. Gateway, browser automation, multi-agent orchestration, long-term semantic memory, channels, MCP, voice, and companion clients remain planned work.
 
-## Principles
+## Quick start
 
-- Self-hostable and modular.
-- Supports existing hosted and local model providers.
-- Secure tool execution with permission boundaries and human approval.
-- Durable sessions, memory, workflows, and multi-agent orchestration.
-- Transparent third-party licensing and attribution.
+Requirements: Node.js 22+ and pnpm 10+.
+
+```bash
+pnpm install
+cp .env.example .env
+# Set your provider key in the shell environment; never commit it.
+pnpm build
+pnpm test
+pnpm dev doctor
+pnpm dev chat
+```
+
+The CLI reads `MINDCORE_BASE_URL`, `MINDCORE_MODEL`, and the environment variable named by `MINDCORE_API_KEY_ENV` (default: `OPENAI_API_KEY`). Local OpenAI-compatible endpoints may omit an API key. `.env.example` is documentation only; no dotenv loader is bundled yet.
+
+## Design principles
+- Self-hostable; no proprietary MindCore API or mandatory MindCore account.
+- Use the operator’s own hosted or local model provider.
+- Secure defaults, least privilege, explicit approval for sensitive actions, and auditable execution.
+- Modular providers, tools, storage, orchestration, and user interfaces.
+- Cross-platform goals: Windows, Linux, macOS, Android, and iOS clients where technically supported.
+- No upstream code is copied without compatibility, security, and license review.
+
+## Architecture and roadmap
+- [Architecture research and delivery roadmap](docs/ARCHITECTURE_RESEARCH_AND_ROADMAP.md)
+- [Security model and current limitations](docs/SECURITY_MODEL.md)
+
+## License
+
+MindCore-authored code is licensed under the MIT License. Third-party components, when adopted, retain their own licenses and required notices.
+
+Copyright (c) 2026 Live Media 48.
