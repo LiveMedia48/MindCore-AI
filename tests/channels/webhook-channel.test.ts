@@ -62,6 +62,10 @@ describe("WebhookChannel", () => {
     const stale = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-mindcore-timestamp": staleTimestamp, "x-mindcore-signature": sign(secret, staleTimestamp, staleBody) }, body: staleBody });
     expect(stale.status).toBe(401);
 
+    const mismatchedBody = JSON.stringify(payload("mismatch", "trusted-user", now - 1));
+    const mismatched = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-mindcore-timestamp": timestamp, "x-mindcore-signature": sign(secret, timestamp, mismatchedBody) }, body: mismatchedBody });
+    expect(mismatched.status).toBe(401);
+
     const deniedBody = JSON.stringify(payload("denied", "other-user", now));
     const denied = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-mindcore-timestamp": timestamp, "x-mindcore-signature": sign(secret, timestamp, deniedBody) }, body: deniedBody });
     expect(denied.status).toBe(403);
