@@ -4,6 +4,7 @@ import { stdin, stdout } from "node:process";
 import { join } from "node:path";
 import { parseConfig } from "./config.js";
 import { AgentRuntime } from "./core/agent-runtime.js";
+import { ToolPolicy } from "./core/tool-policy.js";
 import { OpenAICompatibleAdapter } from "./providers/openai-compatible.js";
 import { FileSessionStore } from "./storage/session-store.js";
 import { FileMemoryStore } from "./storage/memory-store.js";
@@ -30,7 +31,7 @@ async function chat(sessionId: string): Promise<void> {
   const apiKey = process.env[config.provider.apiKeyEnv];
   const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
   const store = new FileSessionStore(join(config.dataDir, "sessions"));
-  const runtime = new AgentRuntime(adapter, new (await import("./core/tool-registry.js")).ToolRegistry());
+  const runtime = new AgentRuntime(adapter, new (await import("./core/tool-registry.js")).ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
   const history = await store.read(sessionId);
   const terminal = createInterface({ input: stdin, output: stdout });
   stdout.write(`MindCore AI | model: ${config.provider.model} | session: ${sessionId}\nType /exit to quit.\n\n`);
