@@ -67,13 +67,13 @@ async function main(): Promise<void> {
   if (command === "memory") {
     const store = new FileMemoryStore(join(loadConfig().dataDir, "memory"));
     const action = process.argv[3] ?? "list";
-    if (action === "add") { const record = await store.add({ content: process.argv.slice(4).join(" ") }); stdout.write(`Saved memory ${record.id}\\n`); return; }
-    if (action === "search") { const records = await store.search(process.argv.slice(4).join(" ")); stdout.write(JSON.stringify(records, null, 2) + "\\n"); return; }
-    if (action === "list") { stdout.write(JSON.stringify(await store.list(), null, 2) + "\\n"); return; }
-    if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\\n" : "Memory not found\\n")); return; }
+    if (action === "add") { const record = await store.add({ content: process.argv.slice(4).join(" ") }); stdout.write(`Saved memory ${record.id}\n`); return; }
+    if (action === "search") { const records = await store.search(process.argv.slice(4).join(" ")); stdout.write(JSON.stringify(records, null, 2) + "\n"); return; }
+    if (action === "list") { stdout.write(JSON.stringify(await store.list(), null, 2) + "\n"); return; }
+    if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\\n") + "\\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
