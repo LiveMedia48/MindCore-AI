@@ -15,6 +15,8 @@ import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
 import { AutomationScheduler, FileScheduledJobStore } from "./automation/scheduler.js";
 import { McpStdioClient } from "./mcp/stdio-client.js";
 import { registerMcpTools } from "./mcp/tool-bridge.js";
+import { OpenAICompatibleEmbeddingAdapter } from "./memory/embedding-adapter.js";
+import { FileVectorMemoryStore } from "./storage/vector-memory-store.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
@@ -276,13 +278,38 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "memory") {
-    const store = new FileMemoryStore(join(loadConfig().dataDir, "memory"));
+    const config = loadConfig();
+    const store = new FileMemoryStore(join(config.dataDir, "memory"));
     const action = process.argv[3] ?? "list";
     if (action === "add") { const record = await store.add({ content: process.argv.slice(4).join(" ") }); stdout.write(`Saved memory ${record.id}\n`); return; }
     if (action === "search") { const records = await store.search(process.argv.slice(4).join(" ")); stdout.write(JSON.stringify(records, null, 2) + "\n"); return; }
     if (action === "list") { stdout.write(JSON.stringify(await store.list(), null, 2) + "\n"); return; }
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
-    throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
+    if (["vector-add", "vector-search", "vector-list", "vector-forget"].includes(action)) {
+      const embeddingModel = process.env.MINDCORE_EMBEDDING_MODEL;
+      if (!embeddingModel) throw new Error("Set MINDCORE_EMBEDDING_MODEL to enable semantic memory");
+      const apiKey = process.env[config.provider.apiKeyEnv];
+      const embeddings = new OpenAICompatibleEmbeddingAdapter({ baseUrl: config.provider.baseUrl, model: embeddingModel, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
+      const vectors = new FileVectorMemoryStore(join(config.dataDir, "vector-memory", "records.json"), embeddings);
+      if (action === "vector-add") {
+        const record = await vectors.add(process.argv.slice(4).join(" "));
+        stdout.write(`Saved semantic memory ${record.id}\n`);
+        return;
+      }
+      if (action === "vector-search") {
+        stdout.write(JSON.stringify(await vectors.search(process.argv.slice(4).join(" ")), null, 2) + "\n");
+        return;
+      }
+      if (action === "vector-list") {
+        stdout.write(JSON.stringify(await vectors.list(), null, 2) + "\n");
+        return;
+      }
+      const id = process.argv[4];
+      if (!id) throw new Error("Usage: mindcore memory vector-forget <id>");
+      stdout.write((await vectors.forget(id) ? "Semantic memory deleted\n" : "Semantic memory not found\n"));
+      return;
+    }
+    throw new Error("Usage: mindcore memory <add|search|list|forget|vector-add|vector-search|vector-list|vector-forget> [text-or-id]");
   }
   stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore mcp                   List tools from a configured MCP server", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
