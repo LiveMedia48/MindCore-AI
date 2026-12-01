@@ -108,7 +108,7 @@ async function channels(): Promise<void> {
 async function automation(): Promise<void> {
   const config = loadConfig();
   const store = new FileScheduledJobStore(join(config.dataDir, "automation", "jobs.json"));
-  const scheduler = new AutomationScheduler(store);
+  const scheduler = new AutomationScheduler(store, { onError: (job, error) => console.error(`Scheduled job ${job.id} failed; it will be retried: ${error instanceof Error ? error.message : String(error)}`) });
   const action = process.argv[3] ?? "help";
 
   if (action === "list") {
