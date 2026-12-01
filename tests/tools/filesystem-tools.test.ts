@@ -50,6 +50,15 @@ describe("workspace filesystem tools", () => {
     await expect(readFile(join(root, "remove.txt"), "utf8")).rejects.toThrow();
   });
 
+  it("does not create directories through an external symlink", async () => {
+    const { root, registry } = await setup();
+    const outside = await mkdtemp(join(tmpdir(), "mindcore-outside-"));
+    directories.push(outside);
+    await symlink(outside, join(root, "linked"));
+    await expect(registry.execute("fs.write_file", { path: "linked/newdir/file.txt", content: "no" }, { sessionId: "fs-test", authorizeTool: async () => true })).rejects.toThrow(/symbolic link/);
+    await expect(readFile(join(outside, "newdir", "file.txt"), "utf8")).rejects.toThrow();
+  });
+
   it("blocks symlinks that point outside the workspace", async () => {
     const { root, registry } = await setup();
     const outside = join(root, "..", "mindcore-outside-test.txt");
