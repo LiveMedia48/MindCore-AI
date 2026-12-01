@@ -124,7 +124,7 @@ async function chat(sessionId: string): Promise<void> {
   for (const specialistTools of specialistRegistries) specialistTools.register(handoffTool);
   const closeMcp = await connectMcpTools(tools);
   const runtime = new AgentRuntime(adapter, tools);
-  const history = await store.read(sessionId);
+  const history = await store.readRecent(sessionId);
   const terminal = createInterface({ input: stdin, output: stdout });
   stdout.write(`MindCore AI | model: ${config.provider.model} | session: ${sessionId}\nType /exit to quit.\n\n`);
   try {
@@ -148,7 +148,7 @@ async function chat(sessionId: string): Promise<void> {
       stdout.write("\nmindcore> ");
       for await (const event of runtime.stream({
         sessionId, model: config.provider.model,
-        messages: [{ role: "system", content: systemPrompt }, ...history],
+        messages: [{ role: "system", content: systemPrompt }, ...history.slice(-200)],
         maxTurns: config.runtime.maxTurns,
         toolTimeoutMs: config.runtime.toolTimeoutMs,
         authorizeTool: async (tool, input) => {
@@ -180,7 +180,7 @@ async function channels(): Promise<void> {
   manager.register(new TelegramChannel({ token, allowedUserIds }));
   await manager.startAll(async (message) => {
     const sessionId = `telegram-${message.conversationId.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
-    const history = await store.read(sessionId);
+    const history = await store.readRecent(sessionId);
     const userMessage: AgentMessage = { role: "user", content: message.text };
     history.push(userMessage);
     await store.append(sessionId, userMessage);
@@ -189,7 +189,7 @@ async function channels(): Promise<void> {
     for await (const event of runtime.stream({
       sessionId,
       model: config.provider.model,
-      messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
+      messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history.slice(-200)],
       maxTurns: config.runtime.maxTurns,
       toolTimeoutMs: config.runtime.toolTimeoutMs,
       ...(message.signal ? { signal: message.signal } : {})
@@ -260,7 +260,7 @@ async function automation(): Promise<void> {
       if (payload.type === "agent.prompt") {
         if (typeof payload.prompt !== "string" || !payload.prompt.trim()) throw new Error(`Job ${job.id} is missing prompt`);
         const sessionId = `automation-${(`${job.id}-${chatId}`).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 110)}`;
-        const history = await sessions.read(sessionId);
+        const history = await sessions.readRecent(sessionId);
         const userMessage: AgentMessage = { role: "user", content: payload.prompt };
         history.push(userMessage);
         await sessions.append(sessionId, userMessage);
@@ -269,7 +269,7 @@ async function automation(): Promise<void> {
         for await (const event of runtime.stream({
           sessionId,
           model: config.provider.model,
-          messages: [{ role: "system", content: "You are MindCore AI. Complete this scheduled task accurately and concisely." }, ...history],
+          messages: [{ role: "system", content: "You are MindCore AI. Complete this scheduled task accurately and concisely." }, ...history.slice(-200)],
           maxTurns: config.runtime.maxTurns,
           toolTimeoutMs: config.runtime.toolTimeoutMs
         })) {
