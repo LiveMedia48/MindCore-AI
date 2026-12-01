@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { OpenAICompatibleAdapter } from "../../src/providers/openai-compatible.js";
 import type { ModelRequest } from "../../src/core/types.js";
 
@@ -46,14 +47,20 @@ describe("OpenAICompatibleAdapter streaming", () => {
     const adapter = new OpenAICompatibleAdapter({
       baseUrl: "https://provider.example/v1",
       fetch: async () => sse(
-        { choices: [{ delta: { tool_calls: [{ index: 0, id: "call-1", function: { name: "math.", arguments: "{\\"value\\":" } }] }, finish_reason: null }] },
+        { choices: [{ delta: { tool_calls: [{ index: 0, id: "call-1", function: { name: "math.", arguments: '{"value":' } }] }, finish_reason: null }] },
         { choices: [{ delta: { tool_calls: [{ index: 0, function: { name: "add", arguments: "2}" } }] }, finish_reason: null }] },
         { choices: [{ delta: {}, finish_reason: "tool_calls" }] }
       )
     });
 
     const events = [];
-    for await (const event of adapter.stream({ ...request, tools: [{ name: "math.add", description: "Add", inputSchema: (await import("zod")).z.object({ value: (await import("zod")).z.number() }), execute: async () => "ok" }] })) events.push(event);
+    const tool = {
+      name: "math.add",
+      description: "Add",
+      inputSchema: z.object({ value: z.number() }),
+      execute: async () => "ok"
+    };
+    for await (const event of adapter.stream({ ...request, tools: [tool] })) events.push(event);
 
     expect(events.at(-1)).toEqual({
       type: "done",
