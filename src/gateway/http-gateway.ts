@@ -155,7 +155,7 @@ export class HttpGateway {
         send(response, 200, { object: "list", data: this.#approvalBroker.list() });
         return;
       }
-      const approvalMatch = url.pathname.match(/^\\/v1\\/approvals\\/([a-f0-9-]{36})$/i);
+      const approvalMatch = url.pathname.match(/^\/v1\/approvals\/([a-f0-9-]{36})$/i);
       if (approvalMatch && request.method === "POST") {
         const decision = z.object({ approved: z.boolean() }).strict().parse(await readBody(request, this.#options.maxBodyBytes));
         const id = approvalMatch[1]!;
