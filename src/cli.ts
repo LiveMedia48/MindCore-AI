@@ -167,7 +167,8 @@ async function automation(): Promise<void> {
           model: config.provider.model,
           messages: [{ role: "system", content: "You are MindCore AI. Complete this scheduled task accurately and concisely." }, ...history],
           maxTurns: config.runtime.maxTurns,
-          toolTimeoutMs: config.runtime.toolTimeoutMs
+          toolTimeoutMs: config.runtime.toolTimeoutMs,
+          ...(message.signal ? { signal: message.signal } : {})
         })) {
           if (event.type === "delta") reply += event.content;
           else finalMessage = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
