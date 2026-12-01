@@ -7,6 +7,7 @@ import { ToolRegistry } from "../core/tool-registry.js";
 import type { ModelAdapter, AgentMessage } from "../core/types.js";
 import type { FileSessionStore } from "../storage/session-store.js";
 import { CONTROL_UI_HTML } from "./control-ui.js";
+import { ApprovalBroker } from "./approval-broker.js";
 
 const chatRequestSchema = z.object({
   model: z.string().min(1).optional(),
@@ -63,8 +64,10 @@ export class HttpGateway {
     return this.#server.address() as AddressInfo;
   }
   async close(): Promise<void> {
-    if (!this.#server.listening) return;
-    await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
+    if (this.#server.listening) {
+      await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
+    }
+    this.#approvalBroker.close();
   }
   #authorized(request: IncomingMessage): boolean {
     if (!this.#options.authToken) return true;
@@ -74,6 +77,7 @@ export class HttpGateway {
     return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
   #sessionLocks = new Map<string, Promise<void>>();
+  readonly #approvalBroker = new ApprovalBroker();
   async #withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
     const previous = this.#sessionLocks.get(sessionId) ?? Promise.resolve();
     let release!: () => void;
@@ -147,6 +151,18 @@ export class HttpGateway {
         response.end();
         return;
       }
+      if (request.method === "GET" && url.pathname === "/v1/approvals") {
+        send(response, 200, { object: "list", data: this.#approvalBroker.list() });
+        return;
+      }
+      const approvalMatch = url.pathname.match(/^\\/v1\\/approvals\\/([a-f0-9-]{36})$/i);
+      if (approvalMatch && request.method === "POST") {
+        const decision = z.object({ approved: z.boolean() }).strict().parse(await readBody(request, this.#options.maxBodyBytes));
+        const id = approvalMatch[1]!;
+        if (!this.#approvalBroker.decide(id, decision.approved)) { send(response, 404, { error: { message: "Approval is no longer pending" } }); return; }
+        send(response, 200, { id, approved: decision.approved });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/v1/models") {
         send(response, 200, { object: "list", data: [{ id: this.#options.model, object: "model", created: 0, owned_by: "mindcore" }] });
         return;
@@ -182,7 +198,7 @@ export class HttpGateway {
         response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no", "x-mindcore-session-id": sessionId });
         try {
           await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }] });
-          for await (const event of runtime.stream({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}), signal: controller.signal })) {
+          for await (const event of runtime.stream({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}), authorizeTool: (tool, input, signal) => this.#approvalBroker.request(tool, input, sessionId, signal), signal: controller.signal })) {
             if (event.type === "delta") {
               await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { content: event.content }, finish_reason: null }] });
             } else {
@@ -201,7 +217,7 @@ export class HttpGateway {
         return;
       }
 
-      const result = await runtime.run({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}) });
+      const result = await runtime.run({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}), authorizeTool: (tool, input, signal) => this.#approvalBroker.request(tool, input, sessionId, signal) });
       const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
       if (!reply) { send(response, 502, { error: { message: "Agent run produced no final assistant response" } }); return; }
       await persistTurn(reply);
