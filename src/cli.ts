@@ -112,13 +112,13 @@ async function automation(): Promise<void> {
   const action = process.argv[3] ?? "help";
 
   if (action === "list") {
-    stdout.write(JSON.stringify(await scheduler.list(), null, 2) + "\\n");
+    stdout.write(JSON.stringify(await scheduler.list(), null, 2) + "\n");
     return;
   }
   if (action === "cancel") {
     const id = process.argv[4];
     if (!id) throw new Error("Usage: mindcore automation cancel <job-id>");
-    stdout.write((await scheduler.cancel(id) ? "Scheduled job cancelled\\n" : "Scheduled job not found\\n"));
+    stdout.write((await scheduler.cancel(id) ? "Scheduled job cancelled\n" : "Scheduled job not found\n"));
     return;
   }
   if (action === "add") {
@@ -132,7 +132,7 @@ async function automation(): Promise<void> {
     const intervalMs = intervalText === undefined ? undefined : Number(intervalText);
     if (intervalText !== undefined && !Number.isFinite(intervalMs)) throw new Error("interval-ms must be a number");
     await scheduler.schedule({ id, runAt, payload, ...(intervalMs !== undefined ? { intervalMs } : {}) });
-    stdout.write(`Scheduled job ${id}\\n`);
+    stdout.write(`Scheduled job ${id}\n`);
     return;
   }
   if (action === "run") {
@@ -179,7 +179,7 @@ async function automation(): Promise<void> {
       }
       throw new Error(`Job ${job.id} has an unsupported payload type`);
     });
-    stdout.write("MindCore automation runner is active. Press Ctrl+C to stop.\\n");
+    stdout.write("MindCore automation runner is active. Press Ctrl+C to stop.\n");
     const shutdown = () => {
       void scheduler.stop().then(() => { process.exitCode = 0; }).catch((error: unknown) => {
         console.error(error);
@@ -200,7 +200,7 @@ async function automation(): Promise<void> {
     "  mindcore automation run",
     "",
     "Payload types: telegram.send { chatId, text } | agent.prompt { chatId, prompt }"
-  ].join("\\n") + "\\n");
+  ].join("\n") + "\n");
 }
 
 async function main(): Promise<void> {
