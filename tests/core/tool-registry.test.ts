@@ -39,6 +39,17 @@ describe("ToolRegistry", () => {
     await expect(registry.execute("system.run", "whoami", { sessionId: "test", authorizeTool: async () => true })).resolves.toBe("whoami");
   });
 
+  it("passes validated arguments to the approval callback", async () => {
+    const registry = new ToolRegistry();
+    registry.register({ name: "file.write", description: "Write a file", requiresApproval: true, inputSchema: z.object({ path: z.string() }), execute: async ({ path }) => path });
+    let approvedInput: unknown;
+    await expect(registry.execute("file.write", { path: "safe.txt" }, {
+      sessionId: "test",
+      authorizeTool: async (_tool, input) => { approvedInput = input; return true; }
+    })).resolves.toBe("safe.txt");
+    expect(approvedInput).toEqual({ path: "safe.txt" });
+  });
+
   it("aborts a tool that exceeds its configured timeout", async () => {
     const registry = new ToolRegistry();
     registry.register({
