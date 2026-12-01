@@ -34,6 +34,7 @@ export class FileScheduledJobStore {
         if (job.intervalMs !== undefined && (!Number.isInteger(job.intervalMs) || job.intervalMs < 1000 || job.intervalMs > 31_536_000_000)) {
           throw new Error("Invalid scheduled interval");
         }
+        if (job.timezone !== undefined && job.cron === undefined) throw new Error("Timezone requires a cron schedule");
         if (job.cron !== undefined) {
           if (typeof job.cron !== "string" || job.intervalMs !== undefined) throw new Error("Invalid cron schedule");
           parseCronExpression(job.cron);
