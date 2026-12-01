@@ -53,6 +53,36 @@ describe("AgentRuntime", () => {
     expect(events.at(-1)).toMatchObject({ type: "done", result: { turns: 1, messages: [{ role: "user" }, { role: "assistant", content: "Hello stream" }] } });
     expect(lifecycleEvents).toEqual(["run_started", "assistant_message", "run_finished"]);
   });
+  it("streams through tool calls and continues to a final assistant response", async () => {
+    let modelTurn = 0;
+    const model: ModelAdapter = {
+      provider: "stream-tool-test",
+      complete: async () => { throw new Error("complete should not be called"); },
+      async *stream() {
+        modelTurn += 1;
+        if (modelTurn === 1) {
+          yield { type: "done" as const, finishReason: "tool_calls" as const, toolCalls: [{ id: "call-stream-1", name: "math.double", arguments: { value: 6 } }] };
+        } else {
+          yield { type: "delta" as const, content: "12" };
+          yield { type: "done" as const, finishReason: "stop" as const };
+        }
+      }
+    };
+    const tools = new ToolRegistry();
+    tools.register({ name: "math.double", description: "Double a number", inputSchema: z.object({ value: z.number() }), execute: async ({ value }) => String(value * 2) });
+    const events = [];
+    for await (const event of new AgentRuntime(model, tools).stream({
+      sessionId: "stream-tool-test",
+      model: "mock",
+      messages: [{ role: "user", content: "Double 6" }]
+    })) events.push(event);
+    expect(modelTurn).toBe(2);
+    expect(events).toContainEqual({ type: "delta", content: "12" });
+    expect(events.at(-1)).toMatchObject({
+      type: "done",
+      result: { finishReason: "stop", messages: [{ role: "tool", content: "12", toolCallId: "call-stream-1" }, { role: "assistant", content: "12" }] }
+    });
+  });
   it("rejects invalid turn limits", async () => {
     const runtime = new AgentRuntime(adapter([]), new ToolRegistry());
     await expect(runtime.run({ sessionId: "test", model: "mock", messages: [], maxTurns: 0 })).rejects.toThrow(/maxTurns/);
