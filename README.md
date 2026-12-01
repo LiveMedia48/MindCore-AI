@@ -208,6 +208,8 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Chat in the terminal | `pnpm dev chat` |
 | Manage memory | `pnpm dev memory` |
 | Start the HTTP API | `pnpm dev gateway` |
+| Start Telegram bot | `pnpm dev channels` |
+| Manage scheduled jobs | `pnpm dev automation <add|list|cancel|run>` |
 
 ### 🛠 Troubleshooting
 
@@ -241,6 +243,22 @@ pnpm dev channels
 ```
 
 MindCore polls Telegram updates, routes incoming text messages into separate chat sessions, and sends the model response back to the same conversation. Keep the token private.
+
+### 1️⃣1️⃣ (Optional) Schedule an automation
+
+Add a one-time Telegram message (timestamp is Unix milliseconds):
+
+```bash
+pnpm dev automation add welcome-reminder 1790000000000 '{"type":"telegram.send","chatId":"123456789","text":"Hello from MindCore"}'
+```
+
+Run the scheduler daemon in a separate terminal:
+
+```bash
+pnpm dev automation run
+```
+
+You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automation cancel <job-id>`. For an AI-generated scheduled task, use payload type `agent.prompt` with `chatId` and `prompt`. Recurring jobs accept an optional interval in milliseconds after the JSON payload.
 
 ---
 
