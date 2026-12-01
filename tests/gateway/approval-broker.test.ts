@@ -21,6 +21,10 @@ describe("ApprovalBroker", () => {
     await expect(decision).resolves.toBe(true);
     expect(broker.list()).toEqual([]);
     expect(broker.decide(pending[0]!.id, true)).toBe(false);
+    const denied = broker.request(tool, { path: "denied.txt", content: "no" }, "session-denied");
+    const deniedId = broker.list()[0]!.id;
+    expect(broker.decide(deniedId, false)).toBe(true);
+    await expect(denied).resolves.toBe(false);
   });
 
   it("fails closed when the run is aborted or the broker closes", async () => {
