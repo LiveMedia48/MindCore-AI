@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { parseConfig } from "./config.js";
 import { AgentRuntime } from "./core/agent-runtime.js";
 import { ToolPolicy } from "./core/tool-policy.js";
+import { ToolRegistry } from "./core/tool-registry.js";
+import { HttpGateway } from "./gateway/http-gateway.js";
 import { OpenAICompatibleAdapter } from "./providers/openai-compatible.js";
 import { FileSessionStore } from "./storage/session-store.js";
 import { FileMemoryStore } from "./storage/memory-store.js";
@@ -65,6 +67,17 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
+  if (command === "gateway") {
+    const config = loadConfig();
+    const apiKey = process.env[config.provider.apiKeyEnv];
+    const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
+    const gateway = new HttpGateway({ host: process.env.MINDCORE_GATEWAY_HOST ?? "127.0.0.1", port: Number(process.env.MINDCORE_GATEWAY_PORT ?? "3333"), model: config.provider.model, adapter, tools: new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })), ...(process.env.MINDCORE_GATEWAY_TOKEN ? { authToken: process.env.MINDCORE_GATEWAY_TOKEN } : {}), allowRemote: config.security.allowRemoteGateway, maxTurns: config.runtime.maxTurns });
+    const address = await gateway.start();
+    stdout.write(`MindCore Gateway listening on http://${address.address}:${address.port}\\n`);
+    process.on("SIGINT", () => { void gateway.close(); });
+    process.on("SIGTERM", () => { void gateway.close(); });
+    return;
+  }
   if (command === "memory") {
     const store = new FileMemoryStore(join(loadConfig().dataDir, "memory"));
     const action = process.argv[3] ?? "list";
@@ -74,7 +87,7 @@ async function main(): Promise<void> {
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
