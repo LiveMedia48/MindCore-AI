@@ -292,8 +292,10 @@ async function main(): Promise<void> {
   if (command === "doctor") {
     const config = loadConfig();
     const hasKey = Boolean(process.env[config.provider.apiKeyEnv]);
-    stdout.write("MindCore configuration: valid\n");
-    stdout.write(`Provider endpoint: ${config.provider.baseUrl}\nModel: ${config.provider.model}\nAPI key present: ${hasKey ? "yes" : "no (may be valid for local providers)"}\n`);
+    stdout.write("MindCore configuration: PASS\n");
+    stdout.write(`Node.js: ${process.version}\nProvider endpoint: ${config.provider.baseUrl}\nModel: ${config.provider.model}\nAPI key present: ${hasKey ? "yes" : "no (may be valid for local providers)"}\n`);
+    stdout.write(`Embedding model: ${process.env.MINDCORE_EMBEDDING_MODEL ?? "not configured"}\nWorkspace: ${process.env.MINDCORE_WORKSPACE ?? process.cwd()}\nGateway remote access: ${config.security.allowRemoteGateway ? "enabled (verify bearer token configuration)" : "disabled"}\n`);
+    stdout.write("Note: doctor validates local configuration only; it does not send a network request to the model provider.\n");
     return;
   }
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
