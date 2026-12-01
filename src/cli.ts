@@ -386,7 +386,7 @@ async function main(): Promise<void> {
         return;
       }
       const id = process.argv[4];
-      if (!id) throw new Error("Usage: mindcore memory vector-forget <id>");
+      if (!id) throw new Error("Usage: mindcore memory vector-forget <record-id|group-id>");
       stdout.write((await vectors.forget(id) ? "Semantic memory deleted\n" : "Semantic memory not found\n"));
       return;
     }
