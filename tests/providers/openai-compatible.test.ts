@@ -18,4 +18,4 @@ describe("OpenAICompatibleAdapter", () => {
     expect(result.finishReason).toBe("tool_calls");
     expect(result.message.toolCalls?.[0]).toMatchObject({ id: "call-1", name: "math.add", arguments: null });
   });
-}
+});
