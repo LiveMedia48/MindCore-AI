@@ -203,7 +203,7 @@ pnpm dev gateway
 
 **What you should see:** `Listening on http://127.0.0.1:3333` (loopback only).
 
-Open [http://127.0.0.1:3333](http://127.0.0.1:3333) in your browser for the local control UI. It supports connecting with a gateway token, starting chats, loading saved sessions, and deleting sessions. The token remains in the page's memory and is not saved by the UI.
+Open [http://127.0.0.1:3333](http://127.0.0.1:3333) in your browser for the local control UI. It supports connecting with a gateway token, starting chats, loading/deleting saved sessions, and approving sensitive tool calls. The token remains in the page's memory and is not saved by the UI.
 
 **Test it** in a second terminal:
 
