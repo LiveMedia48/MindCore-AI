@@ -41,15 +41,17 @@ describe("AgentRuntime", () => {
       }
     };
     const events = [];
+    const lifecycleEvents: string[] = [];
     for await (const event of new AgentRuntime(model, new ToolRegistry()).stream({
       sessionId: "stream-test",
       model: "mock",
       messages: [{ role: "user", content: "Hi" }],
-      onEvent: (event) => { events.push(event.type); }
+      onEvent: (event) => { lifecycleEvents.push(event.type); }
     })) events.push(event);
 
     expect(events.slice(0, 2)).toEqual([{ type: "delta", content: "Hello" }, { type: "delta", content: " stream" }]);
     expect(events.at(-1)).toMatchObject({ type: "done", result: { turns: 1, messages: [{ role: "assistant", content: "Hello stream" }] } });
+    expect(lifecycleEvents).toEqual(["run_started", "assistant_message", "run_finished"]);
   });
   it("rejects invalid turn limits", async () => {
     const runtime = new AgentRuntime(adapter([]), new ToolRegistry());
