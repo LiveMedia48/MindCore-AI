@@ -13,6 +13,7 @@ import { FileSessionStore } from "./storage/session-store.js";
 import { FileMemoryStore } from "./storage/memory-store.js";
 import { ChannelManager } from "./channels/channel-manager.js";
 import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
+import { WebhookChannel } from "./channels/webhook-channel.js";
 import { AutomationScheduler, FileScheduledJobStore } from "./automation/scheduler.js";
 import { McpStdioClient } from "./mcp/stdio-client.js";
 import { registerMcpTools } from "./mcp/tool-bridge.js";
@@ -168,18 +169,34 @@ async function chat(sessionId: string): Promise<void> {
 
 async function channels(): Promise<void> {
   const config = loadConfig();
-  const token = process.env.MINDCORE_TELEGRAM_BOT_TOKEN;
-  if (!token) throw new Error("Set MINDCORE_TELEGRAM_BOT_TOKEN to start the Telegram channel");
-  const allowedUserIds = (process.env.MINDCORE_TELEGRAM_ALLOWED_USERS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
-  if (!allowedUserIds.length) throw new Error("Set MINDCORE_TELEGRAM_ALLOWED_USERS to your comma-separated numeric Telegram user ID allowlist");
+  const manager = new ChannelManager();
+  const telegramToken = process.env.MINDCORE_TELEGRAM_BOT_TOKEN;
+  if (telegramToken) {
+    const allowedUserIds = (process.env.MINDCORE_TELEGRAM_ALLOWED_USERS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+    if (!allowedUserIds.length) throw new Error("Set MINDCORE_TELEGRAM_ALLOWED_USERS to your comma-separated numeric Telegram user ID allowlist");
+    manager.register(new TelegramChannel({ token: telegramToken, allowedUserIds }));
+  }
+  const webhookSecret = process.env.MINDCORE_WEBHOOK_SECRET;
+  if (webhookSecret) {
+    const allowedUserIds = (process.env.MINDCORE_WEBHOOK_ALLOWED_USERS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+    if (!allowedUserIds.length) throw new Error("Set MINDCORE_WEBHOOK_ALLOWED_USERS to your comma-separated webhook sender allowlist");
+    manager.register(new WebhookChannel({
+      secret: webhookSecret,
+      allowedUserIds,
+      host: process.env.MINDCORE_WEBHOOK_HOST ?? "127.0.0.1",
+      port: Number(process.env.MINDCORE_WEBHOOK_PORT ?? "8787"),
+      path: process.env.MINDCORE_WEBHOOK_PATH ?? "/mindcore/webhook",
+      allowRemote: process.env.MINDCORE_WEBHOOK_ALLOW_REMOTE === "true"
+    }));
+  }
+  if (!manager.list().length) throw new Error("Configure MINDCORE_TELEGRAM_BOT_TOKEN or MINDCORE_WEBHOOK_SECRET to start a channel");
   const apiKey = process.env[config.provider.apiKeyEnv];
   const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
   const store = new FileSessionStore(join(config.dataDir, "sessions"));
   const runtime = new AgentRuntime(adapter, new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
-  const manager = new ChannelManager();
-  manager.register(new TelegramChannel({ token, allowedUserIds }));
   await manager.startAll(async (message) => {
-    const sessionId = `telegram-${message.conversationId.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    const metadataSession = message.metadata?.sessionId;
+    const sessionId = typeof metadataSession === "string" ? metadataSession : `telegram-${message.conversationId.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
     const history = await store.readRecent(sessionId);
     const userMessage: AgentMessage = { role: "user", content: message.text };
     history.push(userMessage);
@@ -198,16 +215,15 @@ async function channels(): Promise<void> {
       else finalMessage = [...event.result.messages].reverse().find((item) => item.role === "assistant" && !item.toolCalls?.length);
     }
     if (reply.trim()) {
-      await manager.send("telegram", message.conversationId, reply);
+      await manager.send(message.channelId, message.conversationId, reply);
       if (finalMessage) await store.append(sessionId, finalMessage);
     }
   });
-  stdout.write("MindCore Telegram channel is polling for messages. Press Ctrl+C to stop.\n");
+  stdout.write(`MindCore channels active: ${manager.list().join(", ")}. Press Ctrl+C to stop.\n`);
   const shutdown = () => { void manager.stopAll().then(() => { process.exitCode = 0; }).catch((error: unknown) => { console.error(error); process.exitCode = 1; }); };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
 }
-
 
 async function automation(): Promise<void> {
   const config = loadConfig();
