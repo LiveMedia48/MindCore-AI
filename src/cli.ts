@@ -23,7 +23,7 @@ function loadConfig() {
       model: process.env.MINDCORE_MODEL ?? "gpt-4.1-mini",
       timeoutMs: Number(process.env.MINDCORE_TIMEOUT_MS ?? "120000")
     },
-    runtime: { maxTurns: Number(process.env.MINDCORE_MAX_TURNS ?? "12") },
+    runtime: { maxTurns: Number(process.env.MINDCORE_MAX_TURNS ?? "12"), toolTimeoutMs: Number(process.env.MINDCORE_TOOL_TIMEOUT_MS ?? "30000") },
     security: { requireToolApproval: process.env.MINDCORE_TOOL_APPROVAL !== "false", allowRemoteGateway: process.env.MINDCORE_ALLOW_REMOTE_GATEWAY === "true" }
   });
 }
@@ -46,7 +46,7 @@ async function chat(sessionId: string): Promise<void> {
       history.push(userMessage);
       await store.append(sessionId, userMessage);
       let reply: AgentMessage | undefined;
-      stdout.write("\\nmindcore> ");
+      stdout.write("\nmindcore> ");
       for await (const event of runtime.stream({
         sessionId, model: config.provider.model,
         messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
@@ -55,7 +55,7 @@ async function chat(sessionId: string): Promise<void> {
         if (event.type === "delta") stdout.write(event.content);
         else reply = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
       }
-      stdout.write("\\n\\n");
+      stdout.write("\n\n");
       if (reply) { history.push(reply); await store.append(sessionId, reply); }
     }
   } finally { terminal.close(); }
