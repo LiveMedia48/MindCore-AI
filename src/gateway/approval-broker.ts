@@ -14,6 +14,7 @@ interface ApprovalEntry extends PendingApproval {
   resolve: (approved: boolean) => void;
   timer: ReturnType<typeof setTimeout>;
   onAbort?: () => void;
+  signal?: AbortSignal;
 }
 
 export class ApprovalBroker {
@@ -42,13 +43,13 @@ export class ApprovalBroker {
       const timer = setTimeout(() => { this.decide(id, false); }, this.#timeoutMs);
       const onAbort = () => { this.decide(id, false); };
       signal?.addEventListener("abort", onAbort, { once: true });
-      this.#pending.set(id, { ...approval, resolve: resolveApproval, timer, ...(signal ? { onAbort } : {}) });
+      this.#pending.set(id, { ...approval, resolve: resolveApproval, timer, ...(signal ? { onAbort, signal } : {}) });
       if (signal?.aborted) onAbort();
     });
   }
 
   list(): PendingApproval[] {
-    return [...this.#pending.values()].map(({ resolve: _resolve, timer: _timer, onAbort: _onAbort, ...approval }) => approval);
+    return [...this.#pending.values()].map(({ resolve: _resolve, timer: _timer, onAbort: _onAbort, signal: _signal, ...approval }) => approval);
   }
 
   decide(id: string, approved: boolean): boolean {
@@ -56,7 +57,7 @@ export class ApprovalBroker {
     if (!entry) return false;
     clearTimeout(entry.timer);
     this.#pending.delete(id);
-    if (entry.onAbort) { /* listener is detached by the signal when its one-shot abort fires */ }
+    if (entry.signal && entry.onAbort) entry.signal.removeEventListener("abort", entry.onAbort);
     entry.resolve(approved);
     return true;
   }
@@ -64,6 +65,7 @@ export class ApprovalBroker {
   close(): void {
     for (const entry of this.#pending.values()) {
       clearTimeout(entry.timer);
+      if (entry.signal && entry.onAbort) entry.signal.removeEventListener("abort", entry.onAbort);
       entry.resolve(false);
     }
     this.#pending.clear();
