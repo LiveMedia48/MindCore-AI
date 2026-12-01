@@ -60,13 +60,26 @@ export class FileVectorMemoryStore {
   async addChunks(content: string, options: VectorMemoryChunkOptions = {}): Promise<VectorMemoryRecord[]> {
     const chunks = chunkText(content, options.chunkSize, options.overlap);
     if (!chunks.length) throw new Error("Memory content cannot be empty");
+    if (options.expiresAt !== undefined && (!Number.isFinite(Date.parse(options.expiresAt)) || Date.parse(options.expiresAt) <= Date.now())) throw new Error("expiresAt must be a valid future date");
+    const embeddings = await Promise.all(chunks.map((chunk) => this.#embeddings.embed(chunk.content)));
+    const dimension = embeddings[0]?.length ?? 0;
+    if (!dimension || embeddings.some((embedding) => embedding.length !== dimension)) throw new Error("Chunk embedding dimensions do not match");
     const parentId = randomUUID();
-    return Promise.all(chunks.map((chunk) => this.add(chunk.content, {
-      ...(options.metadata ?? {}),
-      parentId,
-      chunkIndex: chunk.index,
-      chunkCount: chunks.length
-    }, options.expiresAt)));
+    return this.#exclusive(async () => {
+      const existing = (await this.#read()).filter((record) => !this.#isExpired(record));
+      if (existing.length && existing[0]!.embedding.length !== dimension) throw new Error("Embedding dimension mismatch with existing memories");
+      const createdAt = new Date().toISOString();
+      const records = chunks.map((chunk, index): VectorMemoryRecord => ({
+        id: randomUUID(),
+        content: chunk.content,
+        embedding: embeddings[index]!,
+        createdAt,
+        ...(options.expiresAt ? { expiresAt: options.expiresAt } : {}),
+        metadata: { ...(options.metadata ?? {}), parentId, chunkIndex: chunk.index, chunkCount: chunks.length }
+      }));
+      await this.#save([...existing, ...records]);
+      return records;
+    });
   }
 
   async list(): Promise<VectorMemoryRecord[]> { return (await this.#read()).filter((record) => !this.#isExpired(record)); }
