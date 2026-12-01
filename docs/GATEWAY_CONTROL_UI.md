@@ -38,7 +38,7 @@ All API routes except `/health` require the configured bearer token when one is 
 
 A request may include a `session_id`. The gateway returns the selected ID in the JSON response and the `x-mindcore-session-id` header. If the request contains only one new user message, MindCore appends it to the saved session history before running the agent. Clients that send a complete conversation history may continue to send that history normally.
 
-Session IDs are restricted to safe filename characters. The CLI injects a `FileSessionStore` under the configured data directory, normally `.mindcore/sessions/`. Concurrent requests for the same session are serialized; session reads and deletion coordinate with active turns. Session file operations reject final-component symbolic links.
+Session IDs are restricted to safe filename characters. The CLI injects a `FileSessionStore` under the configured data directory, normally `.mindcore/sessions/`. Model context and session detail reads are bounded to the latest 200 messages and 100,000 characters by default. Concurrent requests for the same session are serialized; session reads and deletion coordinate with active turns. Session file operations reject final-component symbolic links.
 
 ## Streaming
 
