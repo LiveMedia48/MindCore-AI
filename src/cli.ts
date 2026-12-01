@@ -15,6 +15,7 @@ import { ChannelManager } from "./channels/channel-manager.js";
 import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
 import { WebhookChannel } from "./channels/webhook-channel.js";
 import { AutomationScheduler, FileScheduledJobStore } from "./automation/scheduler.js";
+import { nextCronOccurrence } from "./automation/cron.js";
 import { McpStdioClient } from "./mcp/stdio-client.js";
 import { registerMcpTools } from "./mcp/tool-bridge.js";
 import { OpenAICompatibleEmbeddingAdapter } from "./memory/embedding-adapter.js";
@@ -239,6 +240,19 @@ async function automation(): Promise<void> {
     const id = process.argv[4];
     if (!id) throw new Error("Usage: mindcore automation cancel <job-id>");
     stdout.write((await scheduler.cancel(id) ? "Scheduled job cancelled\n" : "Scheduled job not found\n"));
+    return;
+  }
+  if (action === "cron-add") {
+    const id = process.argv[4];
+    const expression = process.argv[5];
+    const payloadText = process.argv[6];
+    const timezone = process.argv[7] ?? "UTC";
+    if (!id || !expression || !payloadText) throw new Error('Usage: mindcore automation cron-add <id> "<minute hour day month weekday>" <payload-json> [timezone]');
+    let payload: unknown;
+    try { payload = JSON.parse(payloadText); } catch { throw new Error("payload-json must be valid JSON"); }
+    const runAt = nextCronOccurrence(expression, timezone, Date.now());
+    await scheduler.schedule({ id, runAt, cron: expression, timezone, payload });
+    stdout.write(`Scheduled cron job ${id} (${expression}, ${timezone}) at ${new Date(runAt).toISOString()}\n`);
     return;
   }
   if (action === "add") {
