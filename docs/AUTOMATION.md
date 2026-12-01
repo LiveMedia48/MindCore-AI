@@ -50,4 +50,4 @@ await scheduler.stop();
 - The scheduler runs in one process; it does not provide distributed locking or leader election.
 - Delivery is at-least-once across process crashes: a handler may be repeated if the process exits after performing its action but before the updated job state is persisted. Handlers should therefore be idempotent.
 - Job payloads must be JSON-serializable and should not contain secrets.
-- The scheduler is currently a library foundation; CLI/web management and a built-in task catalog are future work.
+- Basic CLI commands now support adding, listing, cancelling, and running Telegram message or agent-prompt jobs. Web management and a built-in task catalog are future work.
