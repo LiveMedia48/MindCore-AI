@@ -245,7 +245,20 @@ pnpm dev channels
 
 MindCore polls Telegram updates, routes incoming text messages into separate chat sessions, and sends the model response back to the same conversation. Keep the token private.
 
-### 1️⃣1️⃣ (Optional) Schedule an automation
+### 1️⃣1️⃣ (Optional) Connect a trusted MCP tool server
+
+Configure a local MCP server executable (example uses a trusted Node.js server):
+
+```bash
+export MINDCORE_MCP_COMMAND=node
+export MINDCORE_MCP_ARGS='["./trusted-mcp-server.js"]'
+pnpm dev mcp
+pnpm dev chat
+```
+
+`pnpm dev mcp` lists the server tools. During chat, MindCore asks before executing tools when approval is enabled. MCP server processes run with your operating-system user permissions; only connect servers you trust.
+
+### 1️⃣2️⃣ (Optional) Schedule an automation
 
 Add a one-time Telegram message (timestamp is Unix milliseconds):
 
