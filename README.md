@@ -215,7 +215,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 
 **What you should see:** A JSON response with the model's reply.
 
-**Persistent gateway sessions:** The gateway accepts an optional `session_id` in the request body. Reuse the same ID and send only the new user message to continue a saved conversation. The CLI gateway stores turns in the configured data directory under `sessions/`; generated IDs are returned as `session_id` in JSON and in the `x-mindcore-session-id` response header. The `GET /v1/models` endpoint lists the configured model. Session IDs are restricted to safe filename characters.
+**Persistent gateway sessions:** The gateway accepts an optional `session_id` in the request body. Reuse the same ID and send only the new user message to continue a saved conversation. The CLI gateway stores turns in the configured data directory under `sessions/`; generated IDs are returned as `session_id` in JSON and in the `x-mindcore-session-id` response header. The `GET /v1/models` endpoint lists the configured model. Authenticated session management is available at `GET /v1/sessions` (list), `GET /v1/sessions/{session_id}` (read), and `DELETE /v1/sessions/{session_id}` (delete). Session IDs are restricted to safe filename characters.
 
 ### ⚙️ Configuration
 
