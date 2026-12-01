@@ -7,12 +7,25 @@ interface StoredSessionMessage { sessionId: string; timestamp: string; message: 
 
 export class FileSessionStore {
   readonly #directory: string;
+  #queues = new Map<string, Promise<void>>();
   constructor(directory: string) { this.#directory = resolve(directory); }
   #file(sessionId: string): string {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(sessionId)) throw new Error("Invalid session id");
     const path = resolve(this.#directory, `${sessionId}.jsonl`);
     if (dirname(path) !== this.#directory) throw new Error("Session path escaped data directory");
     return path;
+  }
+  async #exclusive<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
+    const previous = this.#queues.get(sessionId) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolveQueue) => { release = resolveQueue; });
+    this.#queues.set(sessionId, current);
+    await previous;
+    try { return await operation(); }
+    finally {
+      release();
+      if (this.#queues.get(sessionId) === current) this.#queues.delete(sessionId);
+    }
   }
   async list(): Promise<string[]> {
     let entries;
@@ -28,20 +41,24 @@ export class FileSessionStore {
   }
   async delete(sessionId: string): Promise<boolean> {
     const path = this.#file(sessionId);
-    try { await unlink(path); return true; }
-    catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return false;
-      throw error;
-    }
+    return this.#exclusive(sessionId, async () => {
+      try { await unlink(path); return true; }
+      catch (error) {
+        if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return false;
+        throw error;
+      }
+    });
   }
   async append(sessionId: string, message: AgentMessage): Promise<void> {
     const path = this.#file(sessionId);
-    await mkdir(this.#directory, { recursive: true, mode: 0o700 });
-    const record: StoredSessionMessage = { sessionId, timestamp: new Date().toISOString(), message };
-    const flags = constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0);
-    const handle = await open(path, flags, 0o600);
-    try { await handle.writeFile(JSON.stringify(record) + "\n", "utf8"); }
-    finally { await handle.close(); }
+    await this.#exclusive(sessionId, async () => {
+      await mkdir(this.#directory, { recursive: true, mode: 0o700 });
+      const record: StoredSessionMessage = { sessionId, timestamp: new Date().toISOString(), message };
+      const flags = constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0);
+      const handle = await open(path, flags, 0o600);
+      try { await handle.writeFile(JSON.stringify(record) + "\n", "utf8"); }
+      finally { await handle.close(); }
+    });
   }
   async readRecent(sessionId: string, maxMessages = 200, maxChars = 100_000): Promise<AgentMessage[]> {
     if (!Number.isInteger(maxMessages) || maxMessages < 1 || maxMessages > 1000) throw new Error("maxMessages must be between 1 and 1000");
@@ -64,20 +81,22 @@ export class FileSessionStore {
   }
   async read(sessionId: string): Promise<AgentMessage[]> {
     const path = this.#file(sessionId);
-    let handle: FileHandle | undefined;
-    try {
-      handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-      const content = await handle.readFile("utf8");
-      return content.split("\n").filter(Boolean).map((line) => {
-        const value: unknown = JSON.parse(line);
-        if (typeof value !== "object" || value === null || !("message" in value)) throw new Error("Corrupt session record");
-        return (value as StoredSessionMessage).message;
-      });
-    } catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return [];
-      throw error;
-    } finally {
-      await handle?.close();
-    }
+    return this.#exclusive(sessionId, async () => {
+      let handle: FileHandle | undefined;
+      try {
+        handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+        const content = await handle.readFile("utf8");
+        return content.split("\n").filter(Boolean).map((line) => {
+          const value: unknown = JSON.parse(line);
+          if (typeof value !== "object" || value === null || !("message" in value)) throw new Error("Corrupt session record");
+          return (value as StoredSessionMessage).message;
+        });
+      } catch (error) {
+        if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return [];
+        throw error;
+      } finally {
+        await handle?.close();
+      }
+    });
   }
 }
