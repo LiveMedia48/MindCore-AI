@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { mkdir, open, type FileHandle } from "node:fs/promises";
+import { mkdir, open, readdir, unlink, type FileHandle } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { AgentMessage } from "../core/types.js";
 
@@ -13,6 +13,26 @@ export class FileSessionStore {
     const path = resolve(this.#directory, `${sessionId}.jsonl`);
     if (dirname(path) !== this.#directory) throw new Error("Session path escaped data directory");
     return path;
+  }
+  async list(): Promise<string[]> {
+    let entries;
+    try { entries = await readdir(this.#directory, { withFileTypes: true }); }
+    catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return [];
+      throw error;
+    }
+    return entries
+      .filter((entry) => entry.isFile() && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\\.jsonl$/.test(entry.name))
+      .map((entry) => entry.name.slice(0, -6))
+      .sort();
+  }
+  async delete(sessionId: string): Promise<boolean> {
+    const path = this.#file(sessionId);
+    try { await unlink(path); return true; }
+    catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return false;
+      throw error;
+    }
   }
   async append(sessionId: string, message: AgentMessage): Promise<void> {
     const path = this.#file(sessionId);
