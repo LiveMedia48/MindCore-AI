@@ -1,4 +1,5 @@
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { AgentMessage } from "../core/types.js";
 
@@ -17,12 +18,18 @@ export class FileSessionStore {
     const path = this.#file(sessionId);
     await mkdir(this.#directory, { recursive: true, mode: 0o700 });
     const record: StoredSessionMessage = { sessionId, timestamp: new Date().toISOString(), message };
-    await appendFile(path, JSON.stringify(record) + "\n", { encoding: "utf8", mode: 0o600 });
+    const flags = constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0);
+    const handle = await open(path, flags, 0o600);
+    try { await handle.writeFile(JSON.stringify(record) + "\n", "utf8"); }
+    finally { await handle.close(); }
   }
   async read(sessionId: string): Promise<AgentMessage[]> {
     const path = this.#file(sessionId);
+    let handle;
     try {
-      return (await readFile(path, "utf8")).split("\n").filter(Boolean).map((line) => {
+      handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      const content = await handle.readFile("utf8");
+      return content.split("\n").filter(Boolean).map((line) => {
         const value: unknown = JSON.parse(line);
         if (typeof value !== "object" || value === null || !("message" in value)) throw new Error("Corrupt session record");
         return (value as StoredSessionMessage).message;
@@ -30,6 +37,8 @@ export class FileSessionStore {
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return [];
       throw error;
+    } finally {
+      await handle?.close();
     }
   }
 }
