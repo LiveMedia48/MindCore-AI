@@ -52,16 +52,20 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 
 | Area | State |
 |------|:-----:|
-| Agent runtime & token streaming | ✅ |
-| Memory & session persistence | ✅ |
-| Tool registry & policies | ✅ |
-| Local HTTP gateway | ✅ |
-| Multi-agent orchestration | 🟡 Bounded |
-| Telegram messaging | 🟡 Initial adapter |
-| Persistent scheduled jobs | 🟡 CLI + library |
+| OpenAI-compatible model adapter & token streaming | ✅ |
+| Interactive CLI chat & durable sessions | ✅ |
+| OpenAI-compatible HTTP gateway & SSE responses | ✅ |
+| Keyword memory & optional vector semantic retrieval | ✅ |
+| Memory context injection into interactive chat | 🟡 Basic bounded retrieval |
+| Tool registry, policies, approval gates & timeouts | ✅ |
+| Workspace filesystem tools | 🟡 Approval-gated; not an OS sandbox |
+| MCP stdio client & tool bridge | 🟡 Initial client integration |
+| Skills discovery & plugin lifecycle | 🟡 Library-level |
+| Graph workflows & persistent checkpoints | 🟡 Library-level |
+| Bounded multi-agent delegation & specialist handoffs | 🟡 Initial |
 | Telegram polling channel | 🟡 Initial adapter |
-| Vector memory & voice | ⏳ Planned |
-
+| Persistent scheduled automation | 🟡 CLI + library |
+| Web control UI, browser automation, voice/video & device nodes | ⏳ Planned
 ---
 
 ## 🚀 Quick Start
@@ -200,6 +204,10 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | `MINDCORE_MCP_COMMAND` | Trusted MCP stdio executable | — |
 | `MINDCORE_MCP_ARGS` | MCP executable arguments as JSON array | `[]` |
 | `MINDCORE_TELEGRAM_ALLOWED_USERS` | Comma-separated allowed Telegram user IDs | Deny all if unset |
+| `MINDCORE_TELEGRAM_BOT_TOKEN` | Telegram bot token | Required for channel |
+| `MINDCORE_GATEWAY_HOST` / `PORT` | Gateway bind address and port | `127.0.0.1:3333` |
+| `MINDCORE_GATEWAY_TOKEN` | Optional bearer token for gateway auth | — |
+| `MINDCORE_ALLOW_REMOTE_GATEWAY` | Explicit remote bind opt-in | `false` |
 
 > 💡 Local OpenAI-compatible endpoints may omit an API key. The gateway binds to **loopback only** by default — remote binding requires explicit opt-in and a bearer token.
 
@@ -212,7 +220,9 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Run tests | `pnpm test` |
 | Check my setup | `pnpm dev doctor` |
 | Chat in the terminal | `pnpm dev chat` |
-| Manage memory | `pnpm dev memory` |
+| Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
+| Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
+| Inspect MCP tools | `pnpm dev mcp` |
 | Start the HTTP API | `pnpm dev gateway` |
 | Start Telegram bot | `pnpm dev channels` |
 | Manage scheduled jobs | `pnpm dev automation <add|list|cancel|run>` |
