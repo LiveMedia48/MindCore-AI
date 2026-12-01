@@ -31,6 +31,14 @@ describe("ToolRegistry", () => {
     ).rejects.toThrow(/Invalid input/);
   });
 
+  it("requires explicit approval for sensitive tools", async () => {
+    const registry = new ToolRegistry();
+    registry.register({ name: "system.run", description: "Run a command", requiresApproval: true, inputSchema: z.string(), execute: async (value) => value });
+    await expect(registry.execute("system.run", "whoami", { sessionId: "test" })).rejects.toThrow(/requires explicit approval/);
+    await expect(registry.execute("system.run", "whoami", { sessionId: "test", authorizeTool: async () => false })).rejects.toThrow(/not approved/);
+    await expect(registry.execute("system.run", "whoami", { sessionId: "test", authorizeTool: async () => true })).resolves.toBe("whoami");
+  });
+
   it("rejects duplicate tool names", () => {
     const registry = new ToolRegistry();
     const tool = {
