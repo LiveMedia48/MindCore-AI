@@ -28,7 +28,7 @@ describe("HttpGateway", () => {
     const recordingAdapter: ModelAdapter = {
       provider: "recording",
       complete: async (request) => {
-        seen.push(request);
+        seen.push({ ...request, messages: request.messages.map((message) => ({ ...message })) });
         return { message: { role: "assistant", content: `reply-${seen.length}` }, finishReason: "stop" };
       }
     };
