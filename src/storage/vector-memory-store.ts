@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { EmbeddingAdapter } from "../memory/embedding-adapter.js";
+import { chunkText } from "../memory/chunker.js";
 
 export interface VectorMemoryRecord {
   id: string;
@@ -12,6 +13,7 @@ export interface VectorMemoryRecord {
 }
 
 export interface VectorMemorySearchOptions { topK?: number; minScore?: number; }
+export interface VectorMemoryChunkOptions { chunkSize?: number; overlap?: number; metadata?: Record<string, unknown>; }
 
 function cosineSimilarity(left: number[], right: number[]): number {
   if (left.length !== right.length || !left.length) throw new Error("Embedding dimensions do not match");
@@ -53,6 +55,18 @@ export class FileVectorMemoryStore {
     });
   }
 
+  async addChunks(content: string, options: VectorMemoryChunkOptions = {}): Promise<VectorMemoryRecord[]> {
+    const chunks = chunkText(content, options.chunkSize, options.overlap);
+    if (!chunks.length) throw new Error("Memory content cannot be empty");
+    const parentId = randomUUID();
+    return Promise.all(chunks.map((chunk) => this.add(chunk.content, {
+      ...(options.metadata ?? {}),
+      parentId,
+      chunkIndex: chunk.index,
+      chunkCount: chunks.length
+    })));
+  }
+
   async list(): Promise<VectorMemoryRecord[]> { return this.#read(); }
 
   async search(query: string, options: VectorMemorySearchOptions = {}): Promise<Array<VectorMemoryRecord & { score: number }>> {
@@ -70,7 +84,7 @@ export class FileVectorMemoryStore {
   async forget(id: string): Promise<boolean> {
     return this.#exclusive(async () => {
       const records = await this.#read();
-      const remaining = records.filter((record) => record.id !== id);
+      const remaining = records.filter((record) => record.id !== id && record.metadata?.parentId !== id);
       if (remaining.length === records.length) return false;
       await this.#save(remaining);
       return true;
