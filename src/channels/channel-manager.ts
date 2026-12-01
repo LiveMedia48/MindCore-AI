@@ -16,8 +16,15 @@ export class ChannelManager {
     if (this.#started.length) throw new Error("Channels are already started");
     try {
       for (const channel of this.#channels.values()) {
-        await channel.start(handler);
-        this.#started.push(channel);
+        try {
+          await channel.start(handler);
+          this.#started.push(channel);
+        } catch (error) {
+          try { await channel.stop(); } catch (cleanupError) {
+            throw new AggregateError([error, cleanupError], `Channel ${channel.id} failed to start and clean up`);
+          }
+          throw error;
+        }
       }
     } catch (error) {
       const cleanupErrors: unknown[] = [];
