@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { z } from "zod";
 import { AgentRuntime } from "../core/agent-runtime.js";
@@ -61,7 +61,10 @@ export class HttpGateway {
       if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
       if (this.#options.authToken) {
         const authorization = request.headers.authorization ?? "";
-        if (authorization !== `Bearer ${this.#options.authToken}`) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
+        const supplied = authorization.startsWith("Bearer ") ? Buffer.from(authorization.slice(7)) : Buffer.alloc(0);
+        const expected = Buffer.from(this.#options.authToken);
+        const authorized = supplied.length === expected.length && timingSafeEqual(supplied, expected);
+        if (!authorized) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
       }
       const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
       const messages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
