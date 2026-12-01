@@ -1,0 +1,29 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { HttpGateway } from "../../src/gateway/http-gateway.js";
+import type { ModelAdapter, ModelRequest } from "../../src/core/types.js";
+
+const adapter: ModelAdapter = { provider: "test", complete: async (_request: ModelRequest) => ({ message: { role: "assistant", content: "Hello from MindCore" }, finishReason: "stop" }) };
+const gateways: HttpGateway[] = [];
+afterEach(async () => { await Promise.all(gateways.splice(0).map((gateway) => gateway.close())); });
+
+describe("HttpGateway", () => {
+  it("serves health and OpenAI-compatible chat completions", async () => {
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter }); gateways.push(gateway);
+    const address = await gateway.start();
+    const base = `http://127.0.0.1:${address.port}`;
+    const health = await fetch(`${base}/health`);
+    expect(health.status).toBe(200);
+    const response = await fetch(`${base}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ object: "chat.completion", choices: [{ message: { content: "Hello from MindCore" } }] });
+  });
+  it("requires a token for remote binding", () => {
+    expect(() => new HttpGateway({ host: "0.0.0.0", model: "mock", adapter, allowRemote: true })).toThrow(/auth token/);
+  });
+  it("rejects unauthorized requests when a token is configured", async () => {
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter, authToken: "secret-token" }); gateways.push(gateway);
+    const address = await gateway.start();
+    const response = await fetch(`http://127.0.0.1:${address.port}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
+    expect(response.status).toBe(401);
+  });
+});
