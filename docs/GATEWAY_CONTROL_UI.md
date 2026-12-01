@@ -46,4 +46,4 @@ Set `stream: true` on `POST /v1/chat/completions` to receive OpenAI-style Server
 
 ## Current UI limits
 
-The control UI is an initial lightweight text interface with a pending tool-approval queue that displays the tool and validated arguments. Pending approvals expire after two minutes by default and the broker caps the queue at 256 requests; overflow and timeout are denied. It does not yet provide rich Markdown rendering, approval history/audit views, run tracing, workflow editing, or browser automation controls. Tool and gateway security policies still apply independently of the UI.
+The control UI is an initial lightweight text interface that streams assistant output, supports stopping an in-flight request, and provides a pending tool-approval queue displaying the tool and validated arguments. Pending approvals expire after two minutes by default and the broker caps the queue at 256 requests; overflow and timeout are denied. It does not yet provide rich Markdown rendering, approval history/audit views, run tracing, workflow editing, or browser automation controls. Tool and gateway security policies still apply independently of the UI.
