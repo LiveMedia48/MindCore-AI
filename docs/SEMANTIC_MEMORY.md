@@ -21,12 +21,12 @@ pnpm dev memory vector-list
 pnpm dev memory vector-forget <record-id>
 ```
 
-Vector records are stored separately under `.mindcore/vector-memory/records.json`. Existing keyword memory commands remain unchanged.
+Vector records are stored separately under `.mindcore/vector-memory/records.json`. Existing keyword memory commands remain unchanged. Interactive CLI chat automatically retrieves up to five keyword matches and, when an embedding model is configured, up to five semantic matches; a bounded context builder deduplicates and injects them into the system context as untrusted reference data.
 
 ## Retrieval behavior and limits
 
 - The store embeds each memory and query, then ranks records using cosine similarity.
 - Top-K and minimum-score filters are supported by the library API.
 - Embedding dimensions must remain consistent for a store. Use the same embedding model for writes and queries.
-- This is vector retrieval only; hybrid keyword/vector ranking, chunking, reranking, automatic context injection, retention policies, and index compaction are not yet implemented.
+- Keyword and vector matches are currently combined as a bounded context list, not a weighted hybrid ranker. Chunking, reranking, retention policies, and index compaction are not yet implemented.
 - The selected embedding provider receives memory and query text. Do not store secrets or sensitive personal data in memory.
