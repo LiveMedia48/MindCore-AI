@@ -2,6 +2,19 @@
 
 MindCore has an initial MCP stdio client and tool bridge.
 
+## CLI usage
+
+Set the executable and its argument array, then inspect the tools and start an interactive session:
+
+```bash
+export MINDCORE_MCP_COMMAND=node
+export MINDCORE_MCP_ARGS='["./trusted-mcp-server.js"]'
+pnpm dev mcp
+pnpm dev chat
+```
+
+The chat command connects the configured server and registers its tools. With tool approval enabled, MindCore prompts before each call. The CLI currently supports one configured stdio server per process.
+
 ## Library usage
 
 ```ts
