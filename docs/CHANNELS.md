@@ -6,10 +6,11 @@ MindCore uses a normalized channel boundary so transport-specific updates do not
 
 1. Create a bot with Telegram's BotFather.
 2. Keep the bot token in an environment variable; do not commit it.
-3. Start the channel process:
+3. Find your numeric Telegram user ID and set it as an allowlist. Messages from other users are ignored.\n4. Start the channel process:
 
 ```bash
 export MINDCORE_TELEGRAM_BOT_TOKEN=your-bot-token
+export MINDCORE_TELEGRAM_ALLOWED_USERS=123456789
 pnpm dev channels
 ```
 
