@@ -249,7 +249,7 @@ MindCore polls Telegram updates, routes incoming text messages into separate cha
 Add a one-time Telegram message (timestamp is Unix milliseconds):
 
 ```bash
-pnpm dev automation add welcome-reminder 1790000000000 '{"type":"telegram.send","chatId":"123456789","text":"Hello from MindCore"}'
+pnpm dev automation add welcome-reminder 1799000000000 '{"type":"telegram.send","chatId":"123456789","text":"Hello from MindCore"}'
 ```
 
 Run the scheduler daemon in a separate terminal:
