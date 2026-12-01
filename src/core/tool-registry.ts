@@ -16,6 +16,8 @@ export class ToolRegistry {
     this.#tools.set(tool.name, tool as ToolDefinition<unknown>);
   }
 
+  unregister(name: string): boolean { return this.#tools.delete(name); }
+
   list(): ToolDefinition<unknown>[] {
     return [...this.#tools.values()];
   }
