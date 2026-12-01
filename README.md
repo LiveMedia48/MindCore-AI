@@ -194,6 +194,12 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | `MINDCORE_BASE_URL` | Provider endpoint | — |
 | `MINDCORE_MODEL` | Model name | — |
 | `MINDCORE_API_KEY_ENV` | Env var holding the API key | `OPENAI_API_KEY` |
+| `MINDCORE_TOOL_TIMEOUT_MS` | Per-tool execution timeout | `30000` |
+| `MINDCORE_WORKSPACE` | Workspace exposed to chat file tools | Current directory |
+| `MINDCORE_EMBEDDING_MODEL` | Optional semantic memory model | — |
+| `MINDCORE_MCP_COMMAND` | Trusted MCP stdio executable | — |
+| `MINDCORE_MCP_ARGS` | MCP executable arguments as JSON array | `[]` |
+| `MINDCORE_TELEGRAM_ALLOWED_USERS` | Comma-separated allowed Telegram user IDs | Deny all if unset |
 
 > 💡 Local OpenAI-compatible endpoints may omit an API key. The gateway binds to **loopback only** by default — remote binding requires explicit opt-in and a bearer token.
 
@@ -280,7 +286,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 
 - Model-neutral agent loop with token streaming
 - Bounded multi-agent task delegation with approval-gated handoffs
-- Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools
+- Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools (list/read/write/delete)
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
 - Local JSONL session persistence
@@ -288,9 +294,9 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - Runtime configuration validation and event bus
 - Plugin lifecycle manager and Markdown skill discovery
 - Checkpointed workflow engine with human-approval gates
-- Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`
+- Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`, `automation`, `mcp`
 - Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
-- Persistent one-shot and recurring job scheduler with retries and file-backed storage
+- Persistent one-shot and recurring job scheduler with retries, Telegram delivery and agent-prompt jobs
 - Initial MCP stdio client and tool bridge for `tools/list` and `tools/call`
 
 ---
