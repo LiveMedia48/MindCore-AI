@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryWorkflowCheckpointStore, WorkflowApprovalDeniedError, WorkflowEngine } from "../../src/core/workflow-engine.js";
+import type { WorkflowDefinition } from "../../src/core/workflow-engine.js";
 
 describe("WorkflowEngine", () => {
   it("runs nodes and persists completed state", async () => {
@@ -16,7 +17,7 @@ describe("WorkflowEngine", () => {
   it("resumes from the last durable checkpoint", async () => {
     const store = new InMemoryWorkflowCheckpointStore();
     const engine = new WorkflowEngine(store);
-    const definition = { id: "resume-flow", entry: "one", nodes: [
+    const definition: WorkflowDefinition = { id: "resume-flow", entry: "one", nodes: [
       { id: "one", run: async () => ({ next: "two", patch: { first: true } }) },
       { id: "two", run: async () => ({ patch: { second: true } }) }
     ] };
