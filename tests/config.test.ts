@@ -9,4 +9,4 @@ describe("parseConfig", () => {
   it("rejects invalid model endpoints", () => {
     expect(() => parseConfig({ provider: { baseUrl: "not-a-url", model: "x" } })).toThrow();
   });
-}
+});
