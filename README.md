@@ -57,6 +57,8 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Tool registry & policies | ✅ |
 | Local HTTP gateway | ✅ |
 | Multi-agent orchestration | 🟡 Bounded |
+| Telegram messaging | 🟡 Initial adapter |
+| Persistent scheduled jobs | 🟡 Library API |
 | Telegram polling channel | 🟡 Initial adapter |
 | Vector memory & voice | ⏳ Planned |
 
@@ -217,7 +219,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | `401 Unauthorized` | API key missing or wrong | Re-run Step 4 with the correct key, then Step 7 |
 | `ECONNREFUSED` (local model) | Ollama/LM Studio isn't running | Start your local server first, then re-run Step 7 |
 | `doctor` fails on config | Wrong env var name | Check `MINDCORE_BASE_URL` and `MINDCORE_MODEL` match your provider |
-| Port `3000` in use | Another app owns the port | Stop the other app, or run `PORT=3001 pnpm dev gateway` |
+| Port `3333` in use | Another app owns the port | Stop the other app, or run `MINDCORE_GATEWAY_PORT=3334 pnpm dev gateway` |
 
 ### ✅ You are done when…
 
@@ -256,6 +258,7 @@ MindCore polls Telegram updates, routes incoming text messages into separate cha
 - Checkpointed workflow engine with human-approval gates
 - Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`
 - Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
+- Persistent one-shot and recurring job scheduler with retries and file-backed storage
 
 ---
 
@@ -265,6 +268,7 @@ MindCore polls Telegram updates, routes incoming text messages into separate cha
 - [ ] Browser automation
 - [ ] Semantic / vector memory retrieval
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
+- [ ] Scheduler CLI/web management, cron and timezone-aware jobs
 - [ ] MCP support
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
@@ -288,6 +292,8 @@ MindCore polls Telegram updates, routes incoming text messages into separate cha
 |----------|-------------|
 | [Architecture & Roadmap](docs/ARCHITECTURE_RESEARCH_AND_ROADMAP.md) | Design decisions and delivery plan |
 | [Security Model](docs/SECURITY_MODEL.md) | Threat model and current limitations |
+| [Channels](docs/CHANNELS.md) | Messaging adapter design and Telegram setup |
+| [Automation](docs/AUTOMATION.md) | Persistent scheduler API and delivery semantics |
 
 ---
 
