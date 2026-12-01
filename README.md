@@ -152,7 +152,7 @@ pnpm test
 pnpm dev doctor
 ```
 
-**What you should see:** A checklist with ✓ next to each item (Node version, config, API key, provider reachability).
+**What you should see:** `MindCore configuration: PASS`, Node.js version, provider endpoint/model, key-presence status, workspace path, and gateway remote-access state. This command validates local configuration only; it does not contact the provider.
 
 **If a check fails**, the message tells you exactly what to fix. Fix it, then re-run `pnpm dev doctor`.
 
@@ -218,7 +218,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Reinstall dependencies | `pnpm install` |
 | Rebuild after code changes | `pnpm build` |
 | Run tests | `pnpm test` |
-| Check my setup | `pnpm dev doctor` |
+| Check local configuration | `pnpm dev doctor` |
 | Chat in the terminal | `pnpm dev chat` |
 | Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
 | Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
