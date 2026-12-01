@@ -1,4 +1,5 @@
 import type { ToolRegistry } from "../core/tool-registry.js";
+import type { ToolDefinition } from "../core/types.js";
 import type { PluginContext, PluginLogger, MindCorePlugin, LoadedPlugin } from "./types.js";
 
 const defaultLogger: PluginLogger = { info: (message) => console.info(message), warn: (message) => console.warn(message), error: (message) => console.error(message) };
@@ -12,7 +13,8 @@ export class PluginManager {
     if (this.#loaded.has(plugin.id)) throw new Error(`Plugin already loaded: ${plugin.id}`);
     const cleanups: Array<() => void | Promise<void>> = [];
     const context: PluginContext = {
-      tools: this.tools, dataDirectory: this.dataDirectory, logger: this.logger,
+      dataDirectory: this.dataDirectory, logger: this.logger,
+      registerTool: <TInput>(tool: ToolDefinition<TInput>) => { this.tools.register(tool); cleanups.push(() => { this.tools.unregister(tool.name); }); },
       registerCleanup: (cleanup) => cleanups.push(cleanup)
     };
     try {
