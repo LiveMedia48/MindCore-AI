@@ -127,6 +127,12 @@ export class HttpGateway {
         return;
       }
       if (!this.#authorized(request)) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
+      const clientKey = request.socket.remoteAddress ?? "unknown";
+      const limitStatus = this.#consumeRateLimit(clientKey, Date.now());
+      if (limitStatus) {
+        send(response, limitStatus, { error: { message: limitStatus === 429 ? "Rate limit exceeded" : "Gateway rate limiter is at capacity" } });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/v1/sessions") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
         const ids = await this.#options.sessionStore.list();
@@ -168,12 +174,6 @@ export class HttpGateway {
         return;
       }
       if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
-      const clientKey = request.socket.remoteAddress ?? "unknown";
-      const limitStatus = this.#consumeRateLimit(clientKey, Date.now());
-      if (limitStatus) {
-        send(response, limitStatus, { error: { message: limitStatus === 429 ? "Rate limit exceeded" : "Gateway rate limiter is at capacity" } });
-        return;
-      }
       const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
       const model = input.model ?? this.#options.model;
       const sessionId = input.session_id ?? `gateway-${randomUUID()}`;
