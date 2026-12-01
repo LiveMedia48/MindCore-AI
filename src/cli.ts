@@ -381,7 +381,7 @@ async function main(): Promise<void> {
           expiresAt = new Date(Date.now() + days * 86_400_000).toISOString();
           memoryText = args.slice(2).join(" ");
         }
-        const records = await vectors.addChunks(memoryText, ...(expiresAt ? [{ expiresAt }] : []));
+        const records = await vectors.addChunks(memoryText, expiresAt ? { expiresAt } : {});
         const parentId = String(records[0]?.metadata?.parentId ?? records[0]?.id ?? "unknown");
         stdout.write(`Saved semantic memory group ${parentId} (${records.length} chunk${records.length === 1 ? "" : "s"})${expiresAt ? ` · expires ${expiresAt}` : ""}\n`);
         return;
