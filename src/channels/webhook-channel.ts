@@ -46,6 +46,7 @@ async function readRawBody(request: IncomingMessage, maxBytes: number): Promise<
 
 export class WebhookChannel implements ChannelAdapter {
   readonly id = "webhook";
+  get address(): AddressInfo | null { return this.#server.listening ? this.#server.address() as AddressInfo : null; }
   readonly #host: string;
   readonly #port: number;
   readonly #path: string;
@@ -82,6 +83,7 @@ export class WebhookChannel implements ChannelAdapter {
   async start(handler: ChannelMessageHandler): Promise<void> {
     if (this.#running) throw new Error("Webhook channel is already running");
     this.#running = true;
+    this.#handler = handler;
     try {
       await new Promise<void>((resolveStart, reject) => {
         this.#server.once("error", reject);
@@ -89,9 +91,9 @@ export class WebhookChannel implements ChannelAdapter {
       });
     } catch (error) {
       this.#running = false;
+      this.#handler = undefined;
       throw error;
     }
-    this.#handler = handler;
   }
 
   #handler: ChannelMessageHandler | undefined;
@@ -119,6 +121,7 @@ export class WebhookChannel implements ChannelAdapter {
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (request.method === "GET" && request.url === "/health") { sendJson(response, 200, { status: "ok", channel: this.id }); return; }
     if (request.method !== "POST" || request.url !== this.#path) { sendJson(response, 404, { error: { message: "Not found" } }); return; }
+    if (!(request.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) { sendJson(response, 415, { error: { message: "Content-Type must be application/json" } }); return; }
     if (!this.#running || !this.#handler) { sendJson(response, 503, { error: { message: "Webhook channel is not running" } }); return; }
     try {
       const timestampHeader = request.headers["x-mindcore-timestamp"];
@@ -137,6 +140,7 @@ export class WebhookChannel implements ChannelAdapter {
       const parsed = webhookMessageSchema.safeParse(parsedBody);
       if (!parsed.success) { sendJson(response, 400, { error: { message: "Invalid webhook message", details: parsed.error.issues } }); return; }
       const message = parsed.data;
+      if (Math.abs(timestamp - message.timestamp) > 300) { sendJson(response, 401, { error: { message: "Body timestamp does not match signed timestamp" } }); return; }
       if (!this.#allowedUserIds.has(message.userId)) { sendJson(response, 403, { error: { message: "Webhook sender is not allowed" } }); return; }
       const now = Date.now();
       for (const [id, expiry] of this.#seen) if (expiry <= now) this.#seen.delete(id);
@@ -174,11 +178,13 @@ export class WebhookChannel implements ChannelAdapter {
         const pending = this.#pending.get(message.messageId)!;
         clearTimeout(pending.timer);
         this.#pending.delete(message.messageId);
-        sendJson(response, 204, {});
+        response.writeHead(204, { "cache-control": "no-store" });
+        response.end();
       }
     } catch (error) {
-      const status = error instanceof Error && error.message === "Request body too large" ? 413 : 400;
-      sendJson(response, status, { error: { message: error instanceof Error ? error.message : String(error) } });
+      const message = error instanceof Error ? error.message : String(error);
+      const status = message === "Request body too large" ? 413 : 500;
+      sendJson(response, status, { error: { message } });
     }
   }
 }
