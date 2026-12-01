@@ -9,11 +9,12 @@ export interface VectorMemoryRecord {
   content: string;
   embedding: number[];
   createdAt: string;
+  expiresAt?: string;
   metadata?: Record<string, unknown>;
 }
 
 export interface VectorMemorySearchOptions { topK?: number; minScore?: number; }
-export interface VectorMemoryChunkOptions { chunkSize?: number; overlap?: number; metadata?: Record<string, unknown>; }
+export interface VectorMemoryChunkOptions { chunkSize?: number; overlap?: number; metadata?: Record<string, unknown>; expiresAt?: string; }
 
 function cosineSimilarity(left: number[], right: number[]): number {
   if (left.length !== right.length || !left.length) throw new Error("Embedding dimensions do not match");
@@ -41,14 +42,15 @@ export class FileVectorMemoryStore {
     this.#embeddings = embeddings;
   }
 
-  async add(content: string, metadata?: Record<string, unknown>): Promise<VectorMemoryRecord> {
+  async add(content: string, metadata?: Record<string, unknown>, expiresAt?: string): Promise<VectorMemoryRecord> {
     if (!content.trim()) throw new Error("Memory content cannot be empty");
+    if (expiresAt !== undefined && (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now())) throw new Error("expiresAt must be a valid future date");
     const normalizedContent = content.trim();
     const embedding = await this.#embeddings.embed(normalizedContent);
     return this.#exclusive(async () => {
-      const records = await this.#read();
+      const records = (await this.#read()).filter((record) => !this.#isExpired(record));
       if (records.length && records[0]!.embedding.length !== embedding.length) throw new Error("Embedding dimension mismatch with existing memories");
-      const record: VectorMemoryRecord = { id: randomUUID(), content: normalizedContent, embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
+      const record: VectorMemoryRecord = { id: randomUUID(), content: normalizedContent, embedding, createdAt: new Date().toISOString(), ...(expiresAt ? { expiresAt } : {}), ...(metadata ? { metadata } : {}) };
       records.push(record);
       await this.#save(records);
       return record;
@@ -64,10 +66,10 @@ export class FileVectorMemoryStore {
       parentId,
       chunkIndex: chunk.index,
       chunkCount: chunks.length
-    })));
+    }, options.expiresAt)));
   }
 
-  async list(): Promise<VectorMemoryRecord[]> { return this.#read(); }
+  async list(): Promise<VectorMemoryRecord[]> { return (await this.#read()).filter((record) => !this.#isExpired(record));
 
   async search(query: string, options: VectorMemorySearchOptions = {}): Promise<Array<VectorMemoryRecord & { score: number }>> {
     if (!query.trim()) return [];
@@ -77,8 +79,18 @@ export class FileVectorMemoryStore {
     if (!Number.isFinite(minScore) || minScore < -1 || minScore > 1) throw new Error("minScore must be between -1 and 1");
     const queryEmbedding = await this.#embeddings.embed(query);
     const records = await this.#read();
-    const scored = records.map((record) => ({ ...record, score: cosineSimilarity(queryEmbedding, record.embedding) }));
+    const scored = records.filter((record) => !this.#isExpired(record)).map((record) => ({ ...record, score: cosineSimilarity(queryEmbedding, record.embedding) }));
     return scored.filter((record) => record.score >= minScore).sort((a, b) => b.score - a.score).slice(0, topK);
+  }
+
+  async purgeExpired(): Promise<number> {
+    return this.#exclusive(async () => {
+      const records = await this.#read();
+      const remaining = records.filter((record) => !this.#isExpired(record));
+      const removed = records.length - remaining.length;
+      if (removed) await this.#save(remaining);
+      return removed;
+    });
   }
 
   async forget(id: string): Promise<boolean> {
@@ -89,6 +101,10 @@ export class FileVectorMemoryStore {
       await this.#save(remaining);
       return true;
     });
+  }
+
+  #isExpired(record: VectorMemoryRecord, now = Date.now()): boolean {
+    return record.expiresAt !== undefined && Date.parse(record.expiresAt) <= now;
   }
 
   async #exclusive<T>(operation: () => Promise<T>): Promise<T> {
@@ -107,6 +123,7 @@ export class FileVectorMemoryStore {
         if (!value || typeof value !== "object") throw new Error("Invalid vector memory record");
         const record = value as Partial<VectorMemoryRecord>;
         if (typeof record.id !== "string" || typeof record.content !== "string" || typeof record.createdAt !== "string" ||
+            (record.expiresAt !== undefined && (typeof record.expiresAt !== "string" || !Number.isFinite(Date.parse(record.expiresAt)))) ||
             !Array.isArray(record.embedding) || !record.embedding.length ||
             record.embedding.some((item) => typeof item !== "number" || !Number.isFinite(item))) {
           throw new Error("Invalid vector memory record");
