@@ -12,4 +12,4 @@ describe("EventBus", () => {
     bus.subscribe(() => { throw new Error("failure"); }); bus.subscribe(second);
     await expect(bus.publish("x")).rejects.toThrow(AggregateError); expect(second).toHaveBeenCalledWith("x");
   });
-}
+});
