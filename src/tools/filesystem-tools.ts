@@ -46,8 +46,8 @@ export async function createFileSystemTools(options: FileSystemToolsOptions): Pr
   const listDirectoryTool: ToolDefinition<{ path?: string }> = {
     name: "fs.list_directory",
     description: "List entries in a directory inside the configured workspace.",
-    inputSchema: z.object({ path: z.string().max(1024).optional() }).strict(),
-    execute: async ({ path = "." }) => {
+    inputSchema: z.object({ path: z.string().max(1024).default(".") }).strict(),
+    execute: async ({ path }) => {
       const target = await resolveExisting(path);
       const details = await stat(target);
       if (!details.isDirectory()) throw new Error("Path is not a directory");
@@ -86,9 +86,13 @@ export async function createFileSystemTools(options: FileSystemToolsOptions): Pr
     requiresApproval: true,
     inputSchema: z.object({ path: z.string().min(1).max(1024) }).strict(),
     execute: async ({ path }) => {
-      const target = await resolveExisting(path);
-      const details = await lstat(target);
+      if (isAbsolute(path)) throw new Error("Use a workspace-relative path");
+      const candidate = resolve(root, path);
+      assertWithin(root, candidate);
+      const details = await lstat(candidate);
       if (details.isSymbolicLink() || !details.isFile()) throw new Error("Only regular files can be deleted");
+      const target = await realpath(candidate);
+      assertWithin(root, target);
       await unlink(target);
       return `Deleted ${path}`;
     }
