@@ -9,6 +9,7 @@ describe("TelegramChannel", () => {
     let updateSent = false;
     const channel = new TelegramChannel({
       token: "123456:telegram-test-token",
+      allowedUserIds: ["77"],
       pollTimeoutSeconds: 1,
       requestTimeoutMs: 2000,
       fetch: async (input, init) => {
