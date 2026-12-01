@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { HttpGateway } from "../../src/gateway/http-gateway.js";
 import type { ModelAdapter, ModelRequest } from "../../src/core/types.js";
+import { FileSessionStore } from "../../src/storage/session-store.js";
 
 const adapter: ModelAdapter = { provider: "test", complete: async (_request: ModelRequest) => ({ message: { role: "assistant", content: "Hello from MindCore" }, finishReason: "stop" }) };
 const gateways: HttpGateway[] = [];
@@ -16,6 +20,46 @@ describe("HttpGateway", () => {
     const response = await fetch(`${base}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ object: "chat.completion", choices: [{ message: { content: "Hello from MindCore" } }] });
+  });
+  it("resumes a persisted session when a client sends a single new user message", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-gateway-session-"));
+    const store = new FileSessionStore(directory);
+    const seen: ModelRequest[] = [];
+    const recordingAdapter: ModelAdapter = {
+      provider: "recording",
+      complete: async (request) => {
+        seen.push(request);
+        return { message: { role: "assistant", content: `reply-${seen.length}` }, finishReason: "stop" };
+      }
+    };
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter: recordingAdapter, sessionStore: store });
+    gateways.push(gateway);
+    try {
+      const address = await gateway.start();
+      const url = `http://127.0.0.1:${address.port}/v1/chat/completions`;
+      const sendTurn = (content: string) => fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ session_id: "persist-session", messages: [{ role: "user", content }] })
+      });
+      const first = await sendTurn("first question");
+      expect(first.status).toBe(200);
+      expect((await first.json()).session_id).toBe("persist-session");
+      const second = await sendTurn("follow-up question");
+      expect(second.status).toBe(200);
+      expect(seen[1]?.messages.map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question"]);
+      expect((await store.read("persist-session")).map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question", "reply-2"]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  it("lists the configured model through the OpenAI models endpoint", async () => {
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mindcore-test-model", adapter });
+    gateways.push(gateway);
+    const address = await gateway.start();
+    const response = await fetch(`http://127.0.0.1:${address.port}/v1/models`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ object: "list", data: [{ id: "mindcore-test-model", owned_by: "mindcore" }] });
   });
   it("serves OpenAI-compatible SSE streaming responses", async () => {
     const streamingAdapter: ModelAdapter = {
