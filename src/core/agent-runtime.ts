@@ -61,7 +61,8 @@ export class AgentRuntime {
               call.arguments,
               {
                 sessionId: options.sessionId,
-                ...(options.signal ? { signal: options.signal } : {})
+                ...(options.signal ? { signal: options.signal } : {}),
+                ...(options.authorizeTool ? { authorizeTool: options.authorizeTool } : {})
               }
             );
             const toolMessage: AgentMessage = {
