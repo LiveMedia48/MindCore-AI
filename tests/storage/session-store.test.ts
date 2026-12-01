@@ -15,6 +15,18 @@ describe("FileSessionStore", () => {
     await store.append("session-1", message);
     await expect(store.read("session-1")).resolves.toEqual([message]);
   });
+  it("returns bounded recent history by message count and character budget", async () => {
+    directory = await mkdtemp(join(tmpdir(), "mindcore-session-recent-"));
+    const store = new FileSessionStore(directory);
+    for (const content of ["first", "second", "third", "fourth"]) await store.append("session-recent", { role: "user", content });
+    await expect(store.readRecent("session-recent", 2)).resolves.toEqual([
+      { role: "user", content: "third" },
+      { role: "user", content: "fourth" }
+    ]);
+    await store.append("session-recent", { role: "user", content: "a".repeat(150) });
+    await store.append("session-recent", { role: "user", content: "b".repeat(150) });
+    await expect(store.readRecent("session-recent", 10, 256)).resolves.toEqual([{ role: "user", content: "b".repeat(150) }]);
+  });
   it("rejects path traversal session identifiers", async () => {
     directory = await mkdtemp(join(tmpdir(), "mindcore-session-"));
     const store = new FileSessionStore(directory);
