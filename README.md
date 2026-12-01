@@ -64,19 +64,158 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 
 ## 🚀 Quick Start
 
-Follow these steps in order. Each step tells you what it does and what you should see.
+**Copy-paste each block in order. Don't skip steps.**
 
-### Step 0 — Prerequisites
+### 1️⃣ Install prerequisites
 
-Before you start, make sure you have:
+Check what you have:
 
-| Requirement | Check with | Expected output |
-|-------------|-----------|-----------------|
-| **Node.js 22+** | `node --version` | `v22.x.x` or higher |
-| **pnpm 10+** | `pnpm --version` | `10.x.x` or higher |
-| **An API key** | — | From OpenAI, or a local model endpoint (optional for local) |
+```bash
+node --version
+pnpm --version
+git --version
+```
 
-> 💡 Don't have pnpm? Install it: `npm install -g pnpm`
+**Expected:**
+- `node --version` → `v22.x.x` or higher
+- `pnpm --version` → `10.x.x` or higher
+- `git --version` → `git version 2.x.x`
+
+**If something is missing:**
+
+```bash
+# Install pnpm (requires Node.js first)
+npm install -g pnpm
+
+# Node.js missing? Download from https://nodejs.org (choose v22 LTS)
+```
+
+### 2️⃣ Clone the repository
+
+```bash
+git clone https://github.com/LiveMedia48/MindCore-AI.git
+cd MindCore-AI
+```
+
+**What you should see:** `Cloning into 'MindCore-AI'... done.` and your prompt now shows `MindCore-AI`.
+
+### 3️⃣ Install dependencies
+
+```bash
+pnpm install
+```
+
+**What you should see:** A progress list ending with `Done in Xs`. No errors.
+
+### 4️⃣ Set your API key
+
+**For OpenAI:**
+
+```bash
+export OPENAI_API_KEY=sk-your-key-here
+```
+
+**For a local model (Ollama / LM Studio — no key needed):**
+
+```bash
+export MINDCORE_BASE_URL=http://localhost:11434/v1
+export MINDCORE_MODEL=llama3.1
+```
+
+> 🔒 The key lives only in your shell session. It is never written to disk. Close the terminal and it is gone.
+
+### 5️⃣ Build the project
+
+```bash
+pnpm build
+```
+
+**What you should see:** Compiled output, ending with a success message and exit code 0.
+
+### 6️⃣ Run the tests
+
+```bash
+pnpm test
+```
+
+**What you should see:** Test results with `passed` and no `failed`.
+
+### 7️⃣ Health check
+
+```bash
+pnpm dev doctor
+```
+
+**What you should see:** A checklist with ✓ next to each item (Node version, config, API key, provider reachability).
+
+**If a check fails**, the message tells you exactly what to fix. Fix it, then re-run `pnpm dev doctor`.
+
+### 8️⃣ Start chatting 🎉
+
+```bash
+pnpm dev chat
+```
+
+**What you should see:** An interactive prompt. Type:
+
+```
+Hello, what can you do?
+```
+
+A streaming reply appears token by token. **This means MindCore is working.** Type `exit` or press `Ctrl+C` to quit.
+
+### 9️⃣ (Optional) Start the local HTTP API
+
+```bash
+pnpm dev gateway
+```
+
+**What you should see:** `Listening on http://127.0.0.1:3000` (loopback only).
+
+**Test it** in a second terminal:
+
+```bash
+curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-4o-mini",
+    "messages": [{"role": "user", "content": "Say hello"}]
+  }'
+```
+
+**What you should see:** A JSON response with the model's reply.
+
+### 🧭 Command reference
+
+| I want to… | Command |
+|------------|---------|
+| Reinstall dependencies | `pnpm install` |
+| Rebuild after code changes | `pnpm build` |
+| Run tests | `pnpm test` |
+| Check my setup | `pnpm dev doctor` |
+| Chat in the terminal | `pnpm dev chat` |
+| Manage memory | `pnpm dev memory` |
+| Start the HTTP API | `pnpm dev gateway` |
+
+### 🛠 Troubleshooting
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `node: command not found` | Node.js not installed | Install Node.js 22+ from [nodejs.org](https://nodejs.org) |
+| `pnpm: command not found` | pnpm not installed | `npm install -g pnpm` |
+| `EACCES: permission denied` (pnpm install) | Global pnpm folder needs permissions | Run `sudo pnpm install` (macOS/Linux) or use an admin shell (Windows) |
+| `401 Unauthorized` | API key missing or wrong | Re-run step 4 with the correct key, then step 7 |
+| `ECONNREFUSED` (local model) | Ollama/LM Studio isn't running | Start your local server first, then re-run step 7 |
+| `doctor` fails on config | Wrong env var name | Check `MINDCORE_BASE_URL` and `MINDCORE_MODEL` match your provider |
+| Port `3000` in use | Another app owns the port | Stop the other app, or set `PORT=3001 pnpm dev gateway` |
+
+### ✅ You are done when…
+
+- `pnpm dev doctor` shows all ✓
+- `pnpm dev chat` replies with streaming text
+- (Optional) `curl` to the gateway returns JSON
+
+That's it. MindCore AI is running on your machine. 🎉
 
 ### Step 1 — Get the code
 
