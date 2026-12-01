@@ -24,7 +24,7 @@ function loadConfig() {
       timeoutMs: Number(process.env.MINDCORE_TIMEOUT_MS ?? "120000")
     },
     runtime: { maxTurns: Number(process.env.MINDCORE_MAX_TURNS ?? "12") },
-    security: { requireToolApproval: process.env.MINDCORE_TOOL_APPROVAL !== "false", allowRemoteGateway: false }
+    security: { requireToolApproval: process.env.MINDCORE_TOOL_APPROVAL !== "false", allowRemoteGateway: process.env.MINDCORE_ALLOW_REMOTE_GATEWAY === "true" }
   });
 }
 
