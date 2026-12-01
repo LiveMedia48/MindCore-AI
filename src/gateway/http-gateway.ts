@@ -86,6 +86,26 @@ export class HttpGateway {
       if (this.#sessionLocks.get(sessionId) === current) this.#sessionLocks.delete(sessionId);
     }
   }
+  #consumeRateLimit(clientKey: string, now: number): 429 | 503 | 0 {
+    const bucket = this.#rateBuckets.get(clientKey);
+    if (bucket) {
+      if (now - bucket.windowStart >= 60_000) {
+        this.#rateBuckets.set(clientKey, { windowStart: now, count: 1 });
+        return 0;
+      }
+      if (bucket.count >= this.#options.rateLimitPerMinute) return 429;
+      bucket.count += 1;
+      return 0;
+    }
+    if (this.#rateBuckets.size >= 4096) {
+      for (const [key, value] of this.#rateBuckets) {
+        if (now - value.windowStart >= 60_000) this.#rateBuckets.delete(key);
+      }
+      if (this.#rateBuckets.size >= 4096) return 503;
+    }
+    this.#rateBuckets.set(clientKey, { windowStart: now, count: 1 });
+    return 0;
+  }
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
@@ -133,11 +153,11 @@ export class HttpGateway {
       }
       if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
       const clientKey = request.socket.remoteAddress ?? "unknown";
-      const now = Date.now();
-      const bucket = this.#rateBuckets.get(clientKey);
-      if (!bucket || now - bucket.windowStart >= 60_000) this.#rateBuckets.set(clientKey, { windowStart: now, count: 1 });
-      else if (bucket.count >= this.#options.rateLimitPerMinute) { send(response, 429, { error: { message: "Rate limit exceeded" } }); return; }
-      else bucket.count += 1;
+      const limitStatus = this.#consumeRateLimit(clientKey, Date.now());
+      if (limitStatus) {
+        send(response, limitStatus, { error: { message: limitStatus === 429 ? "Rate limit exceeded" : "Gateway rate limiter is at capacity" } });
+        return;
+      }
       const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
       const model = input.model ?? this.#options.model;
       const sessionId = input.session_id ?? `gateway-${randomUUID()}`;
