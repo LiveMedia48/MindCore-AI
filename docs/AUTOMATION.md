@@ -2,7 +2,19 @@
 
 MindCore includes a persistent scheduler library in `src/automation/scheduler.ts`.
 
-## Example
+## CLI management
+
+Set `MINDCORE_TELEGRAM_BOT_TOKEN` and add a job using a Unix timestamp in milliseconds:
+
+```bash
+pnpm dev automation add morning-briefing 1790000000000 '{"type":"agent.prompt","chatId":"123456789","prompt":"Give me a concise morning briefing."}' 86400000
+pnpm dev automation list
+pnpm dev automation run
+```
+
+The `automation run` process executes due jobs and sends the result to the configured Telegram chat. Cancel a job with `pnpm dev automation cancel morning-briefing`. The `telegram.send` payload type sends fixed text; `agent.prompt` runs the configured model and sends its response.
+
+## Library example
 
 ```ts
 import {
