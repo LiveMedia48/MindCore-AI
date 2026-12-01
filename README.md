@@ -111,9 +111,25 @@ cd MindCore-AI
 pnpm install
 ```
 
+### 4️⃣ Run the advanced setup wizard (recommended)
+
+```bash
+pnpm dev setup
+```
+
+The wizard configures your OpenAI-compatible endpoint, model ID, data directory, agent turn limit, tool timeout, and tool-approval default. It saves a validated profile to `.mindcore/config.json` (or `MINDCORE_CONFIG` if set). The file is written with owner-only permissions where supported.
+
+**API keys are never entered into or saved by the wizard.** Set the environment variable name you chose in your shell, for example:
+
+```bash
+export OPENAI_API_KEY=your-key-here
+```
+
+Environment variables such as `MINDCORE_BASE_URL` and `MINDCORE_MODEL` override the saved profile.
+
 **What you should see:** A progress list ending with `Done in Xs`. No errors.
 
-### 4️⃣ Set your API key
+### 5️⃣ Set your API key
 
 **For OpenAI:**
 
@@ -130,7 +146,7 @@ export MINDCORE_MODEL=llama3.1
 
 > 🔒 The key lives only in your shell session. It is never written to disk.
 
-### 5️⃣ Build the project
+### 6️⃣ Build the project
 
 ```bash
 pnpm build
@@ -138,7 +154,7 @@ pnpm build
 
 **What you should see:** Compiled output, ending with a success message and exit code 0.
 
-### 6️⃣ Run the tests
+### 7️⃣ Run the tests
 
 ```bash
 pnpm test
@@ -146,7 +162,7 @@ pnpm test
 
 **What you should see:** Test results with `passed` and no `failed`.
 
-### 7️⃣ Health check
+### 8️⃣ Health check
 
 ```bash
 pnpm dev doctor
@@ -156,7 +172,7 @@ pnpm dev doctor
 
 **If a check fails**, the message tells you exactly what to fix. Fix it, then re-run `pnpm dev doctor`.
 
-### 8️⃣ Start chatting 🎉
+### 9️⃣ Start chatting 🎉
 
 ```bash
 pnpm dev chat
@@ -170,7 +186,7 @@ Hello, what can you do?
 
 A streaming reply appears token by token. **This means MindCore is working.** Type `exit` or press `Ctrl+C` to quit.
 
-### 9️⃣ (Optional) Start the local HTTP API
+### 🔟 (Optional) Start the local HTTP API
 
 ```bash
 pnpm dev gateway
@@ -195,7 +211,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 
 | Variable | Purpose | Default |
 |----------|---------|:-------:|
-| `MINDCORE_BASE_URL` | Provider endpoint | — |
+| `MINDCORE_CONFIG` | Saved configuration file path | `./.mindcore/config.json` |\n| `MINDCORE_BASE_URL` | Provider endpoint (overrides saved profile) | — |
 | `MINDCORE_MODEL` | Model name | — |
 | `MINDCORE_API_KEY_ENV` | Env var holding the API key | `OPENAI_API_KEY` |
 | `MINDCORE_TOOL_TIMEOUT_MS` | Per-tool execution timeout | `30000` |
@@ -218,7 +234,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Reinstall dependencies | `pnpm install` |
 | Rebuild after code changes | `pnpm build` |
 | Run tests | `pnpm test` |
-| Check local configuration | `pnpm dev doctor` |
+| Configure MindCore interactively | `pnpm dev setup` |\n| Check local configuration | `pnpm dev doctor` |
 | Chat in the terminal | `pnpm dev chat` |
 | Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
 | Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
@@ -301,7 +317,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
 - Local JSONL session persistence
 - Persistent user-controlled keyword memory and optional embedding-backed vector retrieval
-- Runtime configuration validation and event bus
+- Runtime configuration validation, interactive advanced setup wizard, and event bus
 - Plugin lifecycle manager and Markdown skill discovery
 - Checkpointed workflow engine with human-approval gates
 - Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`, `automation`, `mcp`
