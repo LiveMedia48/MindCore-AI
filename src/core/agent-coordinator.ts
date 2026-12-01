@@ -1,10 +1,13 @@
+import { z } from "zod";
 import { AgentRuntime } from "./agent-runtime.js";
-import type { AgentMessage, AgentRunResult } from "./types.js";
+import type { AgentMessage, AgentRunResult, ToolContext, ToolDefinition } from "./types.js";
 
 export interface AgentDefinition { id: string; name: string; description: string; model: string; systemPrompt: string; runtime: AgentRuntime; }
 export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; }
 export type AgentTaskResult = { agentId: string; sessionId: string; ok: true; result: AgentRunResult } | { agentId: string; sessionId: string; ok: false; error: string };
 export interface ParallelAgentOptions { maxConcurrency?: number; signal?: AbortSignal; }
+export interface AgentHandoffOptions { allowedAgentIds: string[]; maxHandoffs?: number; requiresApproval?: boolean; }
+const handoffInputSchema = z.object({ agentId: z.string().min(2).max(64), task: z.string().trim().min(1).max(20_000) });
 
 export class AgentCoordinator {
   readonly #agents = new Map<string, AgentDefinition>();
@@ -22,6 +25,30 @@ export class AgentCoordinator {
     if (!task.task.trim()) throw new Error("Agent task cannot be empty");
     const messages: AgentMessage[] = [{ role: "system", content: agent.systemPrompt }, { role: "user", content: task.task }];
     return agent.runtime.run({ sessionId: task.sessionId, model: agent.model, messages, ...(task.maxTurns !== undefined ? { maxTurns: task.maxTurns } : {}), ...(signal ? { signal } : {}) });
+  }
+  createHandoffTool(options: AgentHandoffOptions): ToolDefinition<{ agentId: string; task: string }> {
+    const allowed = new Set(options.allowedAgentIds);
+    if (!allowed.size) throw new Error("At least one allowed agent ID is required for handoffs");
+    for (const id of allowed) if (!this.#agents.has(id)) throw new Error(`Unknown allowed handoff agent: ${id}`);
+    const maxHandoffs = options.maxHandoffs ?? 3;
+    if (!Number.isInteger(maxHandoffs) || maxHandoffs < 1 || maxHandoffs > 16) throw new Error("maxHandoffs must be between 1 and 16");
+    let handoffCount = 0;
+    return {
+      name: "agents.handoff",
+      description: "Delegate a bounded task to one approved specialist agent and return its result to the supervising agent.",
+      requiresApproval: options.requiresApproval ?? true,
+      inputSchema: handoffInputSchema,
+      execute: async ({ agentId, task }, context: ToolContext) => {
+        if (!allowed.has(agentId)) throw new Error(`Agent is not allowed for handoff: ${agentId}`);
+        if (handoffCount >= maxHandoffs) throw new Error("Handoff limit reached for this supervisor run");
+        handoffCount += 1;
+        const sessionId = `${context.sessionId}:handoff:${handoffCount}`;
+        const result = await this.runTask({ agentId, task, sessionId }, context.signal);
+        const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
+        if (!reply) throw new Error(`Agent ${agentId} returned no final assistant response`);
+        return `Specialist ${agentId} result:\n${reply.content}`;
+      }
+    };
   }
   async runParallel(tasks: AgentTask[], options: ParallelAgentOptions = {}): Promise<AgentTaskResult[]> {
     const maxConcurrency = options.maxConcurrency ?? 4;
