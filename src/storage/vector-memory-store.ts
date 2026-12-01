@@ -32,6 +32,7 @@ function cosineSimilarity(left: number[], right: number[]): number {
 export class FileVectorMemoryStore {
   readonly #file: string;
   readonly #embeddings: EmbeddingAdapter;
+  #queue: Promise<void> = Promise.resolve();
 
   constructor(filePath: string, embeddings: EmbeddingAdapter) {
     this.#file = resolve(filePath);
@@ -41,12 +42,14 @@ export class FileVectorMemoryStore {
   async add(content: string, metadata?: Record<string, unknown>): Promise<VectorMemoryRecord> {
     if (!content.trim()) throw new Error("Memory content cannot be empty");
     const embedding = await this.#embeddings.embed(content);
-    const records = await this.#read();
-    if (records.length && records[0]!.embedding.length !== embedding.length) throw new Error("Embedding dimension mismatch with existing memories");
-    const record: VectorMemoryRecord = { id: randomUUID(), content, embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
-    records.push(record);
-    await this.#save(records);
-    return record;
+    return this.#exclusive(async () => {
+      const records = await this.#read();
+      if (records.length && records[0]!.embedding.length !== embedding.length) throw new Error("Embedding dimension mismatch with existing memories");
+      const record: VectorMemoryRecord = { id: randomUUID(), content: content.trim(), embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
+      records.push(record);
+      await this.#save(records);
+      return record;
+    });
   }
 
   async list(): Promise<VectorMemoryRecord[]> { return this.#read(); }
@@ -64,11 +67,21 @@ export class FileVectorMemoryStore {
   }
 
   async forget(id: string): Promise<boolean> {
-    const records = await this.#read();
-    const remaining = records.filter((record) => record.id !== id);
-    if (remaining.length === records.length) return false;
-    await this.#save(remaining);
-    return true;
+    return this.#exclusive(async () => {
+      const records = await this.#read();
+      const remaining = records.filter((record) => record.id !== id);
+      if (remaining.length === records.length) return false;
+      await this.#save(remaining);
+      return true;
+    });
+  }
+
+  async #exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const previous = this.#queue;
+    this.#queue = new Promise<void>((resolveQueue) => { release = resolveQueue; });
+    await previous;
+    try { return await operation(); } finally { release(); }
   }
 
   async #read(): Promise<VectorMemoryRecord[]> {
