@@ -37,10 +37,11 @@ describe("AgentCoordinator", () => {
         return response;
       }
     };
-    const result = await new AgentRuntime(supervisorAdapter, tools).run({
+    coordinator.register({ id: "supervisor", name: "Supervisor", description: "Coordinates specialists", model: "mock", systemPrompt: "Delegate work to specialists when needed", runtime: new AgentRuntime(supervisorAdapter, tools) });
+    const result = await coordinator.runTask({
+      agentId: "supervisor",
+      task: "Complete the research task",
       sessionId: "supervisor-session",
-      model: "mock",
-      messages: [{ role: "user", content: "Complete the research task" }],
       authorizeTool: async () => true
     });
     expect(result.messages.some((message) => message.role === "tool" && message.content.includes("Verified research result"))).toBe(true);
