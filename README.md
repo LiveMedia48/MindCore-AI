@@ -259,7 +259,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Inspect MCP tools | `pnpm dev mcp` |
 | Start the HTTP API | `pnpm dev gateway` |
 | Start Telegram bot | `pnpm dev channels` |
-| Manage scheduled jobs | `pnpm dev automation <add|list|cancel|run>` |
+| Manage scheduled jobs | `pnpm dev automation <add|cron-add|list|cancel|run>` |
 
 For semantic memory, `pnpm dev memory vector-add --ttl-days 30 "remember this"` stores a chunk group with a 30-day TTL. `vector-forget <group-id>` removes all chunks in that group; `vector-purge-expired` physically removes expired records.
 
@@ -344,7 +344,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`, `automation`, `mcp`
 - Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
 - Signed generic webhook channel with HMAC verification, sender allowlist, timestamp/replay protection, bounded payloads and persistent chat sessions
-- Persistent one-shot and recurring job scheduler with retries, Telegram delivery and agent-prompt jobs
+- Persistent one-shot, interval and timezone-aware cron scheduler with retries, Telegram delivery and agent-prompt jobs
 - Initial MCP stdio client and tool bridge for `tools/list` and `tools/call`
 
 ---
@@ -358,7 +358,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - [x] Per-record semantic memory TTL expiry and manual purge
 - [ ] Reranking, background retention and index compaction
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
-- [ ] Scheduler web management, cron and timezone-aware jobs
+- [x] Five-field cron schedules with IANA timezone support\n- [ ] Scheduler web management, distributed locking and webhook triggers
 - [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
