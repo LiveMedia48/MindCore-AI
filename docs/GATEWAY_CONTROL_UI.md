@@ -29,7 +29,8 @@ Open the printed **Control UI** address (normally `http://localhost:3333`). The 
 | GET | `/v1/sessions` | List up to 100 session IDs and message counts |
 | GET | `/v1/sessions/{session_id}` | Read a saved session |
 | DELETE | `/v1/sessions/{session_id}` | Delete a saved session |
-| GET | `/v1/approvals` | List pending sensitive-tool approvals |\n| POST | `/v1/approvals/{approval_id}` | Approve or deny a pending tool call |
+| GET | `/v1/approvals` | List pending sensitive-tool approvals |
+| POST | `/v1/approvals/{approval_id}` | Approve or deny a pending tool call |
 
 All API routes except `/health` require the configured bearer token when one is set. The browser UI itself is served without API credentials so the user can enter the token; the UI's API requests remain authenticated.
 
