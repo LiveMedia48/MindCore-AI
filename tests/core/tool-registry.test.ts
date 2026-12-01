@@ -39,6 +39,19 @@ describe("ToolRegistry", () => {
     await expect(registry.execute("system.run", "whoami", { sessionId: "test", authorizeTool: async () => true })).resolves.toBe("whoami");
   });
 
+  it("aborts a tool that exceeds its configured timeout", async () => {
+    const registry = new ToolRegistry();
+    registry.register({
+      name: "slow.task",
+      description: "Wait until cancelled",
+      inputSchema: z.string(),
+      execute: async (_value, context) => await new Promise<string>((_resolve, reject) => {
+        context.signal?.addEventListener("abort", () => reject(context.signal?.reason), { once: true });
+      })
+    });
+    await expect(registry.execute("slow.task", "work", { sessionId: "test", timeoutMs: 10 })).rejects.toThrow(/timed out after 10ms/);
+  });
+
   it("rejects duplicate tool names", () => {
     const registry = new ToolRegistry();
     const tool = {
