@@ -36,7 +36,7 @@ export class ToolRegistry {
     }
     if (decision.requiresApproval) {
       if (!context.authorizeTool) throw new Error(`Tool "${name}" requires explicit approval`);
-      if (!(await context.authorizeTool(tool, parsed.data))) throw new Error(`Tool "${name}" was not approved`);
+      if (!(await context.authorizeTool(tool, parsed.data, context.signal))) throw new Error(`Tool "${name}" was not approved`);
     }
     if (context.signal?.aborted) throw context.signal.reason ?? new Error("Tool execution aborted");
     const timeoutMs = context.timeoutMs ?? 30_000;
