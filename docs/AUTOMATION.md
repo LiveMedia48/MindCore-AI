@@ -7,7 +7,7 @@ MindCore includes a persistent scheduler library in `src/automation/scheduler.ts
 Set `MINDCORE_TELEGRAM_BOT_TOKEN` and add a job using a Unix timestamp in milliseconds:
 
 ```bash
-pnpm dev automation add morning-briefing 1790000000000 '{"type":"agent.prompt","chatId":"123456789","prompt":"Give me a concise morning briefing."}' 86400000
+pnpm dev automation add morning-briefing 1799000000000 '{"type":"agent.prompt","chatId":"123456789","prompt":"Give me a concise morning briefing."}' 86400000
 pnpm dev automation list
 pnpm dev automation run
 ```
