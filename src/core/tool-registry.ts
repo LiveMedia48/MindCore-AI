@@ -27,6 +27,11 @@ export class ToolRegistry {
     if (context.signal?.aborted) {
       throw context.signal.reason ?? new Error("Tool execution aborted");
     }
+    if (tool.requiresApproval) {
+      if (!context.authorizeTool) throw new Error(`Tool "${name}" requires explicit approval`);
+      if (!(await context.authorizeTool(tool))) throw new Error(`Tool "${name}" was not approved`);
+    }
+    if (context.signal?.aborted) throw context.signal.reason ?? new Error("Tool execution aborted");
     return tool.execute(parsed.data, context);
   }
 }
