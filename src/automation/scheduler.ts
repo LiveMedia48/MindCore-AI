@@ -56,12 +56,14 @@ export class FileScheduledJobStore {
 export interface AutomationSchedulerOptions {
   tickIntervalMs?: number;
   retryDelayMs?: number;
+  onError?: (job: ScheduledJob, error: unknown) => void;
 }
 
 export class AutomationScheduler {
   readonly #store: FileScheduledJobStore;
   readonly #tickIntervalMs: number;
   readonly #retryDelayMs: number;
+  readonly #onError: ((job: ScheduledJob, error: unknown) => void) | undefined;
   #handler: ScheduledJobHandler | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
   #running = false;
@@ -72,6 +74,7 @@ export class AutomationScheduler {
     this.#store = store;
     this.#tickIntervalMs = options.tickIntervalMs ?? 1000;
     this.#retryDelayMs = options.retryDelayMs ?? 30_000;
+    this.#onError = options.onError;
     if (!Number.isInteger(this.#tickIntervalMs) || this.#tickIntervalMs < 100 || this.#tickIntervalMs > 60_000) throw new Error("tickIntervalMs must be between 100 and 60000");
     if (!Number.isInteger(this.#retryDelayMs) || this.#retryDelayMs < 100 || this.#retryDelayMs > 3_600_000) throw new Error("retryDelayMs must be between 100 and 3600000");
   }
@@ -145,7 +148,8 @@ export class AutomationScheduler {
             } else {
               await this.cancel(job.id);
             }
-          } catch {
+          } catch (error) {
+            this.#onError?.(job, error);
             await this.schedule({ ...job, runAt: Date.now() + this.#retryDelayMs });
           }
         }
