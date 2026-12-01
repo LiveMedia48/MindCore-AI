@@ -4,7 +4,7 @@ export interface ToolPolicyOptions { allow?: string[]; deny?: string[]; requireA
 export interface ToolPolicyDecision { allowed: boolean; requiresApproval: boolean; reason?: string; }
 
 export class ToolPolicy {
-  readonly #allow?: Set<string>;
+  readonly #allow: Set<string> | undefined;
   readonly #deny: Set<string>;
   readonly #requireApprovalForAll: boolean;
   constructor(options: ToolPolicyOptions = {}) {
