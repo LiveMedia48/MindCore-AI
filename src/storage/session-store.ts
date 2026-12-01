@@ -43,6 +43,25 @@ export class FileSessionStore {
     try { await handle.writeFile(JSON.stringify(record) + "\n", "utf8"); }
     finally { await handle.close(); }
   }
+  async readRecent(sessionId: string, maxMessages = 200, maxChars = 100_000): Promise<AgentMessage[]> {
+    if (!Number.isInteger(maxMessages) || maxMessages < 1 || maxMessages > 1000) throw new Error("maxMessages must be between 1 and 1000");
+    if (!Number.isInteger(maxChars) || maxChars < 256 || maxChars > 1_000_000) throw new Error("maxChars must be between 256 and 1000000");
+    const messages = await this.read(sessionId);
+    const recent: AgentMessage[] = [];
+    let usedChars = 0;
+    for (let index = messages.length - 1; index >= 0 && recent.length < maxMessages; index -= 1) {
+      const message = messages[index]!;
+      const size = message.content.length;
+      if (!recent.length && size > maxChars) {
+        recent.unshift({ ...message, content: message.content.slice(0, maxChars) });
+        break;
+      }
+      if (usedChars + size > maxChars) break;
+      recent.unshift(message);
+      usedChars += size;
+    }
+    return recent;
+  }
   async read(sessionId: string): Promise<AgentMessage[]> {
     const path = this.#file(sessionId);
     let handle: FileHandle | undefined;
