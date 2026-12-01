@@ -34,6 +34,14 @@ describe("FileVectorMemoryStore", () => {
     expect(await store.list()).toHaveLength(3);
   });
 
+  it("serializes concurrent additions without losing records", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-concurrent-"));
+    directories.push(directory);
+    const store = new FileVectorMemoryStore(join(directory, "vectors.json"), embedder());
+    await Promise.all([store.add("cat memory one"), store.add("cat memory two"), store.add("cat memory three")]);
+    expect((await store.list()).map((record) => record.content).sort()).toEqual(["cat memory one", "cat memory three", "cat memory two"]);
+  });
+
   it("supports forgetting records and validates embedding dimensions", async () => {
     const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-"));
     directories.push(directory);
