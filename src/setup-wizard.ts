@@ -20,7 +20,7 @@ export async function runSetupWizard(): Promise<void> {
     };
     const baseUrl = await ask("OpenAI-compatible API base URL", "https://api.openai.com/v1");
     const model = await ask("Default model ID", "gpt-4.1-mini");
-    const apiKeyEnv = await ask("Environment variable containing API key (blank is valid for local models)", "OPENAI_API_KEY");
+    const apiKeyEnv = await ask("Environment variable name for API key (not required for local models)", "OPENAI_API_KEY");
     const dataDir = await ask("MindCore data directory", "./.mindcore");
     const maxTurnsText = await ask("Maximum agent turns (1-64)", "12");
     const toolTimeoutText = await ask("Tool timeout in milliseconds (100-600000)", "30000");
