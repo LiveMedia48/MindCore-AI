@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/🧠-MindCore%20AI-6d28d9?style=for-the-badge" alt="MindCore AI" height="40">
+# 🧠 MindCore AI
 
 **Your own AI agent platform. Self-hosted, modular, and yours to control.**
 
@@ -122,7 +122,7 @@ export MINDCORE_BASE_URL=http://localhost:11434/v1
 export MINDCORE_MODEL=llama3.1
 ```
 
-> 🔒 The key lives only in your shell session. It is never written to disk. Close the terminal and it is gone.
+> 🔒 The key lives only in your shell session. It is never written to disk.
 
 ### 5️⃣ Build the project
 
@@ -185,6 +185,16 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 **What you should see:** A JSON response with the model's reply.
 
+### ⚙️ Configuration
+
+| Variable | Purpose | Default |
+|----------|---------|:-------:|
+| `MINDCORE_BASE_URL` | Provider endpoint | — |
+| `MINDCORE_MODEL` | Model name | — |
+| `MINDCORE_API_KEY_ENV` | Env var holding the API key | `OPENAI_API_KEY` |
+
+> 💡 Local OpenAI-compatible endpoints may omit an API key. The gateway binds to **loopback only** by default — remote binding requires explicit opt-in and a bearer token.
+
 ### 🧭 Command reference
 
 | I want to… | Command |
@@ -203,11 +213,11 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 |-------|-------|-----|
 | `node: command not found` | Node.js not installed | Install Node.js 22+ from [nodejs.org](https://nodejs.org) |
 | `pnpm: command not found` | pnpm not installed | `npm install -g pnpm` |
-| `EACCES: permission denied` (pnpm install) | Global pnpm folder needs permissions | Run `sudo pnpm install` (macOS/Linux) or use an admin shell (Windows) |
-| `401 Unauthorized` | API key missing or wrong | Re-run step 4 with the correct key, then step 7 |
-| `ECONNREFUSED` (local model) | Ollama/LM Studio isn't running | Start your local server first, then re-run step 7 |
+| `EACCES: permission denied` | Global pnpm folder needs permissions | Run `sudo pnpm install` (macOS/Linux) or use an admin shell (Windows) |
+| `401 Unauthorized` | API key missing or wrong | Re-run Step 4 with the correct key, then Step 7 |
+| `ECONNREFUSED` (local model) | Ollama/LM Studio isn't running | Start your local server first, then re-run Step 7 |
 | `doctor` fails on config | Wrong env var name | Check `MINDCORE_BASE_URL` and `MINDCORE_MODEL` match your provider |
-| Port `3000` in use | Another app owns the port | Stop the other app, or set `PORT=3001 pnpm dev gateway` |
+| Port `3000` in use | Another app owns the port | Stop the other app, or run `PORT=3001 pnpm dev gateway` |
 
 ### ✅ You are done when…
 
@@ -217,8 +227,62 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 That's it. MindCore AI is running on your machine. 🎉
 
-### Step 1 — Get the code
+---
 
-```bash
-git clone https://github.com/LiveMedia48/MindCore-AI.git
-cd MindCore-AI
+## ✅ What Works Today
+
+- Model-neutral agent loop with token streaming
+- Bounded multi-agent task delegation with approval-gated handoffs
+- Schema-validated tool registry with allowlist/denylist policies
+- OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
+- OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
+- Local JSONL session persistence
+- Persistent user-controlled memory
+- Runtime configuration validation and event bus
+- Plugin lifecycle manager and Markdown skill discovery
+- Checkpointed workflow engine with human-approval gates
+- Interactive CLI: `chat`, `doctor`, `memory`
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] Recursive / hierarchical multi-agent workflows
+- [ ] Browser automation
+- [ ] Semantic / vector memory retrieval
+- [ ] Channels (WhatsApp, Telegram, Discord, Slack, Signal, …)
+- [ ] MCP support
+- [ ] Voice and multimodal input
+- [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
+
+---
+
+## 🎯 Design Principles
+
+- **Self-hostable** — no proprietary API, no mandatory account
+- **Bring your own model** — hosted or local, your choice
+- **Secure defaults** — least privilege, explicit approval, auditable execution
+- **Modular** — swap providers, tools, storage, orchestration, and UI
+- **Cross-platform** — Windows, Linux, macOS, Android, iOS where technically supported
+- **Clean provenance** — no upstream code copied without compatibility, security, and license review
+
+---
+
+## 📚 Documentation
+
+| Document | Description |
+|----------|-------------|
+| [Architecture & Roadmap](docs/ARCHITECTURE_RESEARCH_AND_ROADMAP.md) | Design decisions and delivery plan |
+| [Security Model](docs/SECURITY_MODEL.md) | Threat model and current limitations |
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please open an issue to discuss significant changes before submitting a PR.
+
+---
+
+## 📜 License
+
+MIT License © 2026 [Live Media 48](https://github.com/LiveMedia48)
