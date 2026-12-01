@@ -9,13 +9,13 @@ afterEach(async () => { if (directory) await rm(directory, { recursive: true, fo
 
 describe("SkillRegistry", () => {
   it("parses frontmatter and instruction body", () => {
-    const skill = parseSkillMarkdown("summarize", "---\\nname: Summarize\\ndescription: Summarize a document\\n---\\nUse concise bullet points.");
+    const skill = parseSkillMarkdown("summarize", ["---", "name: Summarize", "description: Summarize a document", "---", "Use concise bullet points."].join("\n"));
     expect(skill).toMatchObject({ id: "summarize", name: "Summarize", description: "Summarize a document", instructions: "Use concise bullet points." });
   });
   it("loads SKILL.md files from child directories", async () => {
     directory = await mkdtemp(join(tmpdir(), "mindcore-skills-"));
     await mkdir(join(directory, "hello-world"));
-    await writeFile(join(directory, "hello-world", "SKILL.md"), "---\\nname: Hello\\ndescription: Test skill\\n---\\nSay hello.");
+    await writeFile(join(directory, "hello-world", "SKILL.md"), ["---", "name: Hello", "description: Test skill", "---", "Say hello."].join("\n"));
     const registry = new SkillRegistry();
     expect(await registry.loadDirectory(directory)).toBe(1);
     expect(registry.get("hello-world")?.instructions).toBe("Say hello.");
