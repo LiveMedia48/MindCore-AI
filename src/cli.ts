@@ -20,21 +20,42 @@ import { OpenAICompatibleEmbeddingAdapter } from "./memory/embedding-adapter.js"
 import { buildMemoryContext } from "./memory/context-builder.js";
 import { FileVectorMemoryStore } from "./storage/vector-memory-store.js";
 import { createFileSystemTools } from "./tools/filesystem-tools.js";
+import { readFileSync, existsSync } from "node:fs";
+import { configFilePath, runSetupWizard } from "./setup-wizard.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
+  let saved: Record<string, unknown> = {};
+  const configPath = configFilePath();
+  if (existsSync(configPath)) {
+    try {
+      saved = JSON.parse(readFileSync(configPath, "utf8")) as Record<string, unknown>;
+    } catch (error) {
+      throw new Error(`Saved config at ${configPath} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const savedProvider = (saved.provider && typeof saved.provider === "object" ? saved.provider : {}) as Record<string, unknown>;
+  const savedRuntime = (saved.runtime && typeof saved.runtime === "object" ? saved.runtime : {}) as Record<string, unknown>;
+  const savedSecurity = (saved.security && typeof saved.security === "object" ? saved.security : {}) as Record<string, unknown>;
   return parseConfig({
-    dataDir: process.env.MINDCORE_DATA_DIR ?? "./.mindcore",
-    logLevel: process.env.MINDCORE_LOG_LEVEL ?? "info",
+    ...saved,
+    dataDir: process.env.MINDCORE_DATA_DIR ?? saved.dataDir ?? "./.mindcore",
+    logLevel: process.env.MINDCORE_LOG_LEVEL ?? saved.logLevel ?? "info",
     provider: {
       kind: "openai-compatible",
-      baseUrl: process.env.MINDCORE_BASE_URL ?? "https://api.openai.com/v1",
-      apiKeyEnv: process.env.MINDCORE_API_KEY_ENV ?? "OPENAI_API_KEY",
-      model: process.env.MINDCORE_MODEL ?? "gpt-4.1-mini",
-      timeoutMs: Number(process.env.MINDCORE_TIMEOUT_MS ?? "120000")
+      baseUrl: process.env.MINDCORE_BASE_URL ?? savedProvider.baseUrl ?? "https://api.openai.com/v1",
+      apiKeyEnv: process.env.MINDCORE_API_KEY_ENV ?? savedProvider.apiKeyEnv ?? "OPENAI_API_KEY",
+      model: process.env.MINDCORE_MODEL ?? savedProvider.model ?? "gpt-4.1-mini",
+      timeoutMs: Number(process.env.MINDCORE_TIMEOUT_MS ?? savedProvider.timeoutMs ?? "120000")
     },
-    runtime: { maxTurns: Number(process.env.MINDCORE_MAX_TURNS ?? "12"), toolTimeoutMs: Number(process.env.MINDCORE_TOOL_TIMEOUT_MS ?? "30000") },
-    security: { requireToolApproval: process.env.MINDCORE_TOOL_APPROVAL !== "false", allowRemoteGateway: process.env.MINDCORE_ALLOW_REMOTE_GATEWAY === "true" }
+    runtime: {
+      maxTurns: Number(process.env.MINDCORE_MAX_TURNS ?? savedRuntime.maxTurns ?? "12"),
+      toolTimeoutMs: Number(process.env.MINDCORE_TOOL_TIMEOUT_MS ?? savedRuntime.toolTimeoutMs ?? "30000")
+    },
+    security: {
+      requireToolApproval: process.env.MINDCORE_TOOL_APPROVAL === "false" ? false : (typeof savedSecurity.requireToolApproval === "boolean" ? savedSecurity.requireToolApproval : true),
+      allowRemoteGateway: process.env.MINDCORE_ALLOW_REMOTE_GATEWAY === "true"
+    }
   });
 }
 
@@ -289,6 +310,7 @@ async function automation(): Promise<void> {
 async function main(): Promise<void> {
   const command = process.argv[2] ?? "help";
   if (command === "version" || command === "--version" || command === "-v") { stdout.write("MindCore AI 0.2.0\n"); return; }
+  if (command === "setup" || command === "configure") { await runSetupWizard(); return; }
   if (command === "doctor") {
     const config = loadConfig();
     const hasKey = Boolean(process.env[config.provider.apiKeyEnv]);
@@ -347,7 +369,7 @@ async function main(): Promise<void> {
     }
     throw new Error("Usage: mindcore memory <add|search|list|forget|vector-add|vector-search|vector-list|vector-forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore mcp                   List tools from a configured MCP server", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore mcp                   List tools from a configured MCP server", "  mindcore memory <action>       Manage persistent memories", "  mindcore setup                Run the interactive advanced setup wizard", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Run `mindcore setup` for saved configuration, or override settings with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
