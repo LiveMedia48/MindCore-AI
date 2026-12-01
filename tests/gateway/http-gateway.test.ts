@@ -80,6 +80,36 @@ describe("HttpGateway", () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+  it("serializes concurrent requests for the same persistent session", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-session-lock-"));
+    const store = new FileSessionStore(directory);
+    const requestLengths: number[] = [];
+    const delayedAdapter: ModelAdapter = {
+      provider: "delayed",
+      complete: async (request) => {
+        requestLengths.push(request.messages.length);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return { message: { role: "assistant", content: `reply-${requestLengths.length}` }, finishReason: "stop" };
+      }
+    };
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter: delayedAdapter, sessionStore: store });
+    gateways.push(gateway);
+    try {
+      const address = await gateway.start();
+      const url = `http://127.0.0.1:${address.port}/v1/chat/completions`;
+      const sendTurn = (content: string) => fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ session_id: "shared-session", messages: [{ role: "user", content }] })
+      });
+      const responses = await Promise.all([sendTurn("concurrent A"), sendTurn("concurrent B")]);
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      expect(requestLengths.sort((a, b) => a - b)).toEqual([1, 3]);
+      expect(await store.read("shared-session")).toHaveLength(4);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
   it("lists the configured model through the OpenAI models endpoint", async () => {
     const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mindcore-test-model", adapter });
     gateways.push(gateway);
