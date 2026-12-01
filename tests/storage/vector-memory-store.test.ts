@@ -42,6 +42,22 @@ describe("FileVectorMemoryStore", () => {
     expect((await store.list()).map((record) => record.content).sort()).toEqual(["cat memory one", "cat memory three", "cat memory two"]);
   });
 
+  it("indexes long memory as chunks and forgets the whole chunk group", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-chunks-"));
+    directories.push(directory);
+    const store = new FileVectorMemoryStore(join(directory, "vectors.json"), embedder());
+    const source = Array.from({ length: 50 }, (_, index) => "cat memory sentence " + index + " includes useful semantic context.").join(" ");
+    const records = await store.addChunks(source, { chunkSize: 300, overlap: 50, metadata: { origin: "test" } });
+    expect(records.length).toBeGreaterThan(1);
+    const parentId = records[0]?.metadata?.parentId;
+    expect(typeof parentId).toBe("string");
+    expect(records.every((record) => record.metadata?.parentId === parentId)).toBe(true);
+    expect(records.every((record) => record.content.length <= 300)).toBe(true);
+    expect(await store.list()).toHaveLength(records.length);
+    await expect(store.forget(String(parentId))).resolves.toBe(true);
+    expect(await store.list()).toEqual([]);
+  });
+
   it("supports forgetting records and validates embedding dimensions", async () => {
     const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-"));
     directories.push(directory);
