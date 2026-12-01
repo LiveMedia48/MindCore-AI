@@ -5,7 +5,7 @@ export interface RankedVectorMemory extends VectorMemoryRecord { score: number; 
 
 interface ContextItem { source: "keyword" | "semantic"; id: string; content: string; score?: number; rankScore: number; }
 
-function normalize(content: string): string { return content.replace(/\\s+/g, " ").trim().toLowerCase(); }
+function normalize(content: string): string { return content.replace(/\s+/g, " ").trim().toLowerCase(); }
 
 function rankHybrid(keywordRecords: MemoryRecord[], vectorRecords: RankedVectorMemory[]): ContextItem[] {
   const byContent = new Map<string, ContextItem>();
@@ -22,7 +22,7 @@ function rankHybrid(keywordRecords: MemoryRecord[], vectorRecords: RankedVectorM
     const similarity = Math.max(0, Math.min(1, record.score));
     byContent.set(key, { source: "semantic", id: record.id, content: record.content, score: record.score, rankScore: 1 / (60 + index + 1) + similarity * 0.01 });
   });
-  return [...byContent.values()].sort((left, right) => right.rankScore - left.rankScore || (left.source === "keyword" ? -1 : 1));
+  return [...byContent.values()].sort((left, right) => right.rankScore - left.rankScore || (Number(right.source === "keyword") - Number(left.source === "keyword")));
 }
 
 export function buildMemoryContext(
@@ -35,7 +35,7 @@ export function buildMemoryContext(
   let remaining = maxChars;
   for (const item of rankHybrid(keywordRecords, vectorRecords)) {
     const prefix = item.source === "semantic" ? `[semantic ${(item.score ?? 0).toFixed(3)}]` : "[keyword]";
-    const line = `- ${prefix} ${item.content.replace(/\\s+/g, " ").trim()}`;
+    const line = `- ${prefix} ${item.content.replace(/\s+/g, " ").trim()}`;
     if (line.length > remaining) {
       if (remaining > 80) entries.push(line.slice(0, remaining - 1) + "…");
       break;
