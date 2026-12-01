@@ -111,6 +111,8 @@ cd MindCore-AI
 pnpm install
 ```
 
+**What you should see:** A progress list ending with `Done in Xs`. No errors.
+
 ### 4️⃣ Run the advanced setup wizard (recommended)
 
 ```bash
@@ -126,8 +128,6 @@ export OPENAI_API_KEY=your-key-here
 ```
 
 Environment variables such as `MINDCORE_BASE_URL` and `MINDCORE_MODEL` override the saved profile.
-
-**What you should see:** A progress list ending with `Done in Xs`. No errors.
 
 ### 5️⃣ Set your API key
 
