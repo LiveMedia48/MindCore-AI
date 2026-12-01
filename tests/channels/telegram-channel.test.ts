@@ -19,7 +19,10 @@ describe("TelegramChannel", () => {
         requests.push({ method, body });
         if (method === "getUpdates" && !updateSent) {
           updateSent = true;
-          return Response.json({ ok: true, result: [{ update_id: 41, message: { message_id: 9, date: 1_800_000_000, text: "Hello MindCore", chat: { id: -1001 }, from: { id: 77 } } }] });
+          return Response.json({ ok: true, result: [
+            { update_id: 40, message: { message_id: 8, date: 1_800_000_000, text: "Not allowed", chat: { id: -1001 }, from: { id: 88 } } },
+            { update_id: 41, message: { message_id: 9, date: 1_800_000_000, text: "Hello MindCore", chat: { id: -1001 }, from: { id: 77 } } }
+          ] });
         }
         return new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
