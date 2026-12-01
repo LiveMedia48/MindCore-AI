@@ -77,6 +77,30 @@ export class HttpGateway {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (request.method === "GET" && url.pathname === "/health") { send(response, 200, { status: "ok", service: "MindCore AI" }); return; }
       if (!this.#authorized(request)) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
+      if (request.method === "GET" && url.pathname === "/v1/sessions") {
+        if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
+        const ids = await this.#options.sessionStore.list();
+        const sessions = await Promise.all(ids.slice(-100).map(async (id) => ({ id, message_count: (await this.#options.sessionStore!.read(id)).length })));
+        send(response, 200, { object: "list", total: ids.length, data: sessions });
+        return;
+      }
+      const sessionMatch = url.pathname.match(/^\\/v1\\/sessions\\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,127})$/);
+      if (sessionMatch && request.method === "GET") {
+        if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
+        const sessionId = sessionMatch[1]!;
+        const messages = await this.#options.sessionStore.read(sessionId);
+        if (!messages.length) { send(response, 404, { error: { message: "Session not found" } }); return; }
+        send(response, 200, { session_id: sessionId, messages });
+        return;
+      }
+      if (sessionMatch && request.method === "DELETE") {
+        if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
+        const deleted = await this.#options.sessionStore.delete(sessionMatch[1]!);
+        if (!deleted) { send(response, 404, { error: { message: "Session not found" } }); return; }
+        response.writeHead(204, { "cache-control": "no-store" });
+        response.end();
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/v1/models") {
         send(response, 200, { object: "list", data: [{ id: this.#options.model, object: "model", created: 0, owned_by: "mindcore" }] });
         return;
