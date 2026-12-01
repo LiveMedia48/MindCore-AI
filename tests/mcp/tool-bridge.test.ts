@@ -12,7 +12,7 @@ rl.on("line", (line) => {
   if (request.id === undefined) return;
   let result = {};
   if (request.method === "initialize") result = { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "test-server", version: "1" } };
-  else if (request.method === "tools/list") result = { tools: [{ name: "multiply", description: "Multiply numbers", inputSchema: { type: "object", properties: { a: { type: "number" }, b: { type: "number" } }, required: ["a", "b"], additionalProperties: false }] };
+  else if (request.method === "tools/list") result = { tools: [{ name: "multiply", description: "Multiply numbers", inputSchema: { type: "object", properties: { a: { type: "number" }, b: { type: "number" } }, required: ["a", "b"], additionalProperties: false } }] };
   else if (request.method === "tools/call") result = { content: [{ type: "text", text: String(request.params.arguments.a * request.params.arguments.b) }] };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }) + "\n");
 });
