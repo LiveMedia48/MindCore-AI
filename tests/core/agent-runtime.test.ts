@@ -30,6 +30,27 @@ describe("AgentRuntime", () => {
     expect(result.messages.at(-1)?.content).toBe("The answer is 5.");
     expect(result.turns).toBe(2);
   });
+  it("streams assistant deltas and returns the accumulated result", async () => {
+    const model: ModelAdapter = {
+      provider: "stream-test",
+      complete: async () => { throw new Error("complete should not be called"); },
+      async *stream() {
+        yield { type: "delta" as const, content: "Hello" };
+        yield { type: "delta" as const, content: " stream" };
+        yield { type: "done" as const, finishReason: "stop" as const };
+      }
+    };
+    const events = [];
+    for await (const event of new AgentRuntime(model, new ToolRegistry()).stream({
+      sessionId: "stream-test",
+      model: "mock",
+      messages: [{ role: "user", content: "Hi" }],
+      onEvent: (event) => { events.push(event.type); }
+    })) events.push(event);
+
+    expect(events.slice(0, 2)).toEqual([{ type: "delta", content: "Hello" }, { type: "delta", content: " stream" }]);
+    expect(events.at(-1)).toMatchObject({ type: "done", result: { turns: 1, messages: [{ role: "assistant", content: "Hello stream" }] } });
+  });
   it("rejects invalid turn limits", async () => {
     const runtime = new AgentRuntime(adapter([]), new ToolRegistry());
     await expect(runtime.run({ sessionId: "test", model: "mock", messages: [], maxTurns: 0 })).rejects.toThrow(/maxTurns/);
