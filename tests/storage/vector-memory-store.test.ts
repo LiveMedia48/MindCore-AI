@@ -58,6 +58,20 @@ describe("FileVectorMemoryStore", () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it("filters and purges expired semantic memories", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-expiry-"));
+    directories.push(directory);
+    const store = new FileVectorMemoryStore(join(directory, "vectors.json"), embedder());
+    await expect(store.add("already expired cat", {}, new Date(Date.now() - 1_000).toISOString())).rejects.toThrow(/future date/);
+    await store.add("short lived cat memory", {}, new Date(Date.now() + 100).toISOString());
+    expect(await store.list()).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 130));
+    expect(await store.list()).toEqual([]);
+    expect(await store.search("cat")).toEqual([]);
+    expect(await store.purgeExpired()).toBe(1);
+    expect(await store.purgeExpired()).toBe(0);
+  });
+
   it("supports forgetting records and validates embedding dimensions", async () => {
     const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-"));
     directories.push(directory);
