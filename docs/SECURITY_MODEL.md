@@ -7,6 +7,7 @@
 - Session identifiers are restricted to a safe character set to prevent path traversal.
 - Session data is stored locally with owner-only file creation modes where supported.
 - Remote gateway access defaults to disabled in configuration.
+- Local memory and session files are excluded from Git by default; they are plaintext local data, so operators must protect the host filesystem and avoid storing credentials or secrets in memory.
 
 ## Trust boundaries
 Model output is untrusted input. A tool call is not authorization. Every production tool host must independently enforce allowlists, least privilege, approval gates for sensitive actions, timeouts, and isolation.
