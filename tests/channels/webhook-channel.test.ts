@@ -25,7 +25,7 @@ async function startChannel(secret = "s".repeat(40)): Promise<{ channel: Webhook
 
 describe("WebhookChannel", () => {
   it("verifies signed messages and returns the channel reply", async () => {
-    const { channel, base, secret } = await startChannel();
+    const { channel, secret } = await startChannel();
     let inbound: unknown;
     // Replace the handler on a fresh channel so this test can inspect the normalized message.
     await channel.stop();
