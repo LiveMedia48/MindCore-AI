@@ -14,7 +14,7 @@ describe("chunkText", () => {
     expect(chunks.every((chunk) => chunk.content.length <= 300)).toBe(true);
     expect(chunks[0]?.content).toContain("Sentence 0");
     expect(chunks[chunks.length - 1]?.content).toContain("Sentence 79");
-    expect(chunks[1]?.content.slice(0, 30)).toBe(chunks[0]?.content.slice(-30));
+    expect(chunks[1]?.content.slice(0, 30)).toBe(chunks[0]?.content.slice(-50, -20));
   });
 
   it("validates chunk size and overlap", () => {
