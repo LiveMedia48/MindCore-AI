@@ -10,6 +10,8 @@ import { HttpGateway } from "./gateway/http-gateway.js";
 import { OpenAICompatibleAdapter } from "./providers/openai-compatible.js";
 import { FileSessionStore } from "./storage/session-store.js";
 import { FileMemoryStore } from "./storage/memory-store.js";
+import { ChannelManager } from "./channels/channel-manager.js";
+import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
@@ -61,6 +63,46 @@ async function chat(sessionId: string): Promise<void> {
   } finally { terminal.close(); }
 }
 
+
+async function channels(): Promise<void> {
+  const config = loadConfig();
+  const token = process.env.MINDCORE_TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("Set MINDCORE_TELEGRAM_BOT_TOKEN to start the Telegram channel");
+  const apiKey = process.env[config.provider.apiKeyEnv];
+  const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
+  const store = new FileSessionStore(join(config.dataDir, "sessions"));
+  const runtime = new AgentRuntime(adapter, new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
+  const manager = new ChannelManager();
+  manager.register(new TelegramChannel({ token }));
+  await manager.startAll(async (message) => {
+    const sessionId = `telegram-${message.conversationId.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    const history = await store.read(sessionId);
+    const userMessage: AgentMessage = { role: "user", content: message.text };
+    history.push(userMessage);
+    await store.append(sessionId, userMessage);
+    let reply = "";
+    let finalMessage: AgentMessage | undefined;
+    for await (const event of runtime.stream({
+      sessionId,
+      model: config.provider.model,
+      messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
+      maxTurns: config.runtime.maxTurns,
+      toolTimeoutMs: config.runtime.toolTimeoutMs
+    })) {
+      if (event.type === "delta") reply += event.content;
+      else finalMessage = [...event.result.messages].reverse().find((item) => item.role === "assistant" && !item.toolCalls?.length);
+    }
+    if (reply.trim()) {
+      await manager.send("telegram", message.conversationId, reply);
+      if (finalMessage) await store.append(sessionId, finalMessage);
+    }
+  });
+  stdout.write("MindCore Telegram channel is polling for messages. Press Ctrl+C to stop.\\n");
+  const shutdown = () => { void manager.stopAll().then(() => { process.exitCode = 0; }).catch((error: unknown) => { console.error(error); process.exitCode = 1; }); };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2] ?? "help";
   if (command === "version" || command === "--version" || command === "-v") { stdout.write("MindCore AI 0.2.0\n"); return; }
@@ -72,6 +114,7 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
+  if (command === "channels") { await channels(); return; }
   if (command === "gateway") {
     const config = loadConfig();
     const apiKey = process.env[config.provider.apiKeyEnv];
@@ -92,7 +135,7 @@ async function main(): Promise<void> {
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
