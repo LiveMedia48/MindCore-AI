@@ -278,6 +278,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`
 - Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
 - Persistent one-shot and recurring job scheduler with retries and file-backed storage
+- Initial MCP stdio client and tool bridge for `tools/list` and `tools/call`
 
 ---
 
@@ -288,7 +289,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - [ ] Semantic / vector memory retrieval
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
 - [ ] Scheduler web management, cron and timezone-aware jobs
-- [ ] MCP support
+- [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
 
@@ -313,6 +314,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 | [Security Model](docs/SECURITY_MODEL.md) | Threat model and current limitations |
 | [Channels](docs/CHANNELS.md) | Messaging adapter design and Telegram setup |
 | [Automation](docs/AUTOMATION.md) | Persistent scheduler API and delivery semantics |
+| [MCP](docs/MCP.md) | MCP stdio client, tool bridge and security limits |
 
 ---
 
