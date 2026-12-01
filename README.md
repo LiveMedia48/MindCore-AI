@@ -201,7 +201,7 @@ A streaming reply appears token by token. **This means MindCore is working.** Ty
 pnpm dev gateway
 ```
 
-**What you should see:** `Listening on http://127.0.0.1:3333` (loopback only).
+**What you should see:** `MindCore Gateway listening on http://127.0.0.1:3333` plus the local `Control UI: http://localhost:3333` address (loopback only).
 
 Open [http://127.0.0.1:3333](http://127.0.0.1:3333) in your browser for the local control UI. It supports connecting with a gateway token, streaming/stopping chats, loading/deleting saved sessions, and approving sensitive tool calls. The token remains in the page's memory and is not saved by the UI.
 
