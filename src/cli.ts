@@ -12,6 +12,7 @@ import { FileSessionStore } from "./storage/session-store.js";
 import { FileMemoryStore } from "./storage/memory-store.js";
 import { ChannelManager } from "./channels/channel-manager.js";
 import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
+import { AutomationScheduler, FileScheduledJobStore } from "./automation/scheduler.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
@@ -103,6 +104,105 @@ async function channels(): Promise<void> {
   process.once("SIGTERM", shutdown);
 }
 
+
+async function automation(): Promise<void> {
+  const config = loadConfig();
+  const store = new FileScheduledJobStore(join(config.dataDir, "automation", "jobs.json"));
+  const scheduler = new AutomationScheduler(store);
+  const action = process.argv[3] ?? "help";
+
+  if (action === "list") {
+    stdout.write(JSON.stringify(await scheduler.list(), null, 2) + "\\n");
+    return;
+  }
+  if (action === "cancel") {
+    const id = process.argv[4];
+    if (!id) throw new Error("Usage: mindcore automation cancel <job-id>");
+    stdout.write((await scheduler.cancel(id) ? "Scheduled job cancelled\\n" : "Scheduled job not found\\n"));
+    return;
+  }
+  if (action === "add") {
+    const id = process.argv[4];
+    const runAt = Number(process.argv[5]);
+    const payloadText = process.argv[6];
+    if (!id || !Number.isFinite(runAt) || !payloadText) throw new Error("Usage: mindcore automation add <id> <runAt-ms> <payload-json> [interval-ms]");
+    let payload: unknown;
+    try { payload = JSON.parse(payloadText); } catch { throw new Error("payload-json must be valid JSON"); }
+    const intervalText = process.argv[7];
+    const intervalMs = intervalText === undefined ? undefined : Number(intervalText);
+    if (intervalText !== undefined && !Number.isFinite(intervalMs)) throw new Error("interval-ms must be a number");
+    await scheduler.schedule({ id, runAt, payload, ...(intervalMs !== undefined ? { intervalMs } : {}) });
+    stdout.write(`Scheduled job ${id}\\n`);
+    return;
+  }
+  if (action === "run") {
+    const token = process.env.MINDCORE_TELEGRAM_BOT_TOKEN;
+    if (!token) throw new Error("Set MINDCORE_TELEGRAM_BOT_TOKEN to run Telegram automation");
+    const telegram = new TelegramChannel({ token });
+    const apiKey = process.env[config.provider.apiKeyEnv];
+    const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
+    const sessions = new FileSessionStore(join(config.dataDir, "sessions"));
+    const runtime = new AgentRuntime(adapter, new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
+    await scheduler.start(async (job) => {
+      if (!job.payload || typeof job.payload !== "object") throw new Error(`Job ${job.id} has an invalid payload`);
+      const payload = job.payload as Record<string, unknown>;
+      const chatId = typeof payload.chatId === "string" ? payload.chatId : "";
+      if (!chatId) throw new Error(`Job ${job.id} is missing chatId`);
+      if (payload.type === "telegram.send") {
+        if (typeof payload.text !== "string" || !payload.text.trim()) throw new Error(`Job ${job.id} is missing message text`);
+        await telegram.send(chatId, payload.text);
+        return;
+      }
+      if (payload.type === "agent.prompt") {
+        if (typeof payload.prompt !== "string" || !payload.prompt.trim()) throw new Error(`Job ${job.id} is missing prompt`);
+        const sessionId = `automation-${(`${job.id}-${chatId}`).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 110)}`;
+        const history = await sessions.read(sessionId);
+        const userMessage: AgentMessage = { role: "user", content: payload.prompt };
+        history.push(userMessage);
+        await sessions.append(sessionId, userMessage);
+        let reply = "";
+        let finalMessage: AgentMessage | undefined;
+        for await (const event of runtime.stream({
+          sessionId,
+          model: config.provider.model,
+          messages: [{ role: "system", content: "You are MindCore AI. Complete this scheduled task accurately and concisely." }, ...history],
+          maxTurns: config.runtime.maxTurns,
+          toolTimeoutMs: config.runtime.toolTimeoutMs
+        })) {
+          if (event.type === "delta") reply += event.content;
+          else finalMessage = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
+        }
+        if (!reply.trim()) throw new Error(`Job ${job.id} produced an empty agent response`);
+        await telegram.send(chatId, reply);
+        if (finalMessage) await sessions.append(sessionId, finalMessage);
+        return;
+      }
+      throw new Error(`Job ${job.id} has an unsupported payload type`);
+    });
+    stdout.write("MindCore automation runner is active. Press Ctrl+C to stop.\\n");
+    const shutdown = () => {
+      void scheduler.stop().then(() => { process.exitCode = 0; }).catch((error: unknown) => {
+        console.error(error);
+        process.exitCode = 1;
+      });
+    };
+    process.once("SIGINT", shutdown);
+    process.once("SIGTERM", shutdown);
+    return;
+  }
+  stdout.write([
+    "MindCore automation",
+    "",
+    "Commands:",
+    "  mindcore automation add <id> <runAt-ms> <payload-json> [interval-ms]",
+    "  mindcore automation list",
+    "  mindcore automation cancel <job-id>",
+    "  mindcore automation run",
+    "",
+    "Payload types: telegram.send { chatId, text } | agent.prompt { chatId, prompt }"
+  ].join("\\n") + "\\n");
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2] ?? "help";
   if (command === "version" || command === "--version" || command === "-v") { stdout.write("MindCore AI 0.2.0\n"); return; }
@@ -115,6 +215,7 @@ async function main(): Promise<void> {
   }
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
   if (command === "channels") { await channels(); return; }
+  if (command === "automation") { await automation(); return; }
   if (command === "gateway") {
     const config = loadConfig();
     const apiKey = process.env[config.provider.apiKeyEnv];
@@ -135,7 +236,7 @@ async function main(): Promise<void> {
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
