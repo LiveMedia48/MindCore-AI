@@ -69,12 +69,14 @@ async function channels(): Promise<void> {
   const config = loadConfig();
   const token = process.env.MINDCORE_TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error("Set MINDCORE_TELEGRAM_BOT_TOKEN to start the Telegram channel");
+  const allowedUserIds = (process.env.MINDCORE_TELEGRAM_ALLOWED_USERS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!allowedUserIds.length) throw new Error("Set MINDCORE_TELEGRAM_ALLOWED_USERS to your comma-separated numeric Telegram user ID allowlist");
   const apiKey = process.env[config.provider.apiKeyEnv];
   const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
   const store = new FileSessionStore(join(config.dataDir, "sessions"));
   const runtime = new AgentRuntime(adapter, new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
   const manager = new ChannelManager();
-  manager.register(new TelegramChannel({ token }));
+  manager.register(new TelegramChannel({ token, allowedUserIds }));
   await manager.startAll(async (message) => {
     const sessionId = `telegram-${message.conversationId.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
     const history = await store.read(sessionId);
