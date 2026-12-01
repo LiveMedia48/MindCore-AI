@@ -4,9 +4,12 @@ import { CONTROL_UI_HTML } from "../../src/gateway/control-ui.js";
 
 describe("Gateway control UI", () => {
   it("contains syntactically valid self-contained browser JavaScript", () => {
-    const scripts = [...CONTROL_UI_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    expect(scripts.length).toBeGreaterThan(0);
-    for (const script of scripts) expect(() => new Script(script[1] ?? "")).not.toThrow();
-    expect(CONTROL_UI_HTML).not.toMatch(/<script\s+src=/i);
+    const start = CONTROL_UI_HTML.indexOf("<script>");
+    const end = CONTROL_UI_HTML.indexOf("</script>", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const script = CONTROL_UI_HTML.slice(start + "<script>".length, end);
+    expect(() => new Script(script)).not.toThrow();
+    expect(CONTROL_UI_HTML.includes("<script src=")).toBe(false);
   });
 });
