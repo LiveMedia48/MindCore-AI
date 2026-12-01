@@ -58,6 +58,22 @@ describe("FileVectorMemoryStore", () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it("does not persist a partial chunk group when an embedding fails", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-atomic-chunks-"));
+    directories.push(directory);
+    const failing: EmbeddingAdapter = {
+      provider: "failing-test",
+      embed: async (text) => {
+        if (text.includes("Sentence 12")) throw new Error("embedding failed");
+        return [1, 0, 0];
+      }
+    };
+    const store = new FileVectorMemoryStore(join(directory, "vectors.json"), failing);
+    const source = Array.from({ length: 40 }, (_, index) => "Sentence " + index + " contains enough information for chunk indexing.").join(" ");
+    await expect(store.addChunks(source, { chunkSize: 300, overlap: 50 })).rejects.toThrow("embedding failed");
+    expect(await store.list()).toEqual([]);
+  });
+
   it("filters and purges expired semantic memories", async () => {
     const directory = await mkdtemp(join(tmpdir(), "mindcore-vector-expiry-"));
     directories.push(directory);
