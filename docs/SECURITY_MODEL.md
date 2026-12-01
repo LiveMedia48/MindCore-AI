@@ -10,7 +10,7 @@
 - Local memory and session files are excluded from Git by default; they are plaintext local data, so operators must protect the host filesystem and avoid storing credentials or secrets in memory.
 
 ## Trust boundaries
-Model output is untrusted input. A tool call is not authorization. Every production tool host must independently enforce allowlists, least privilege, approval gates for sensitive actions, timeouts, and isolation.
+Model output and loaded skill instructions are untrusted input. Plugin packages execute code in the host process and must be installed only from sources the operator trusts. A tool call is not authorization. Every production tool host must independently enforce allowlists, least privilege, approval gates for sensitive actions, timeouts, and isolation.
 
 ## Not yet implemented
 This foundation does not claim to provide a complete execution sandbox, authenticated gateway, approval UI, remote-node security, or prompt-injection-proof operation. Those require separate implementation and tests.
