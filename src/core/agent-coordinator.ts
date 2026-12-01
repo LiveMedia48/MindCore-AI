@@ -6,7 +6,7 @@ export interface AgentDefinition { id: string; name: string; description: string
 export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>; }
 export type AgentTaskResult = { agentId: string; sessionId: string; ok: true; result: AgentRunResult } | { agentId: string; sessionId: string; ok: false; error: string };
 export interface ParallelAgentOptions { maxConcurrency?: number; signal?: AbortSignal; }
-export interface AgentHandoffOptions { allowedAgentIds: string[]; maxHandoffs?: number; requiresApproval?: boolean; }
+export interface AgentHandoffOptions { allowedAgentIds: string[]; maxHandoffs?: number; maxDepth?: number; requiresApproval?: boolean; }
 const handoffInputSchema = z.object({ agentId: z.string().min(2).max(64), task: z.string().trim().min(1).max(20_000) });
 
 export class AgentCoordinator {
@@ -32,6 +32,8 @@ export class AgentCoordinator {
     for (const id of allowed) if (!this.#agents.has(id)) throw new Error(`Unknown allowed handoff agent: ${id}`);
     const maxHandoffs = options.maxHandoffs ?? 3;
     if (!Number.isInteger(maxHandoffs) || maxHandoffs < 1 || maxHandoffs > 16) throw new Error("maxHandoffs must be between 1 and 16");
+    const maxDepth = options.maxDepth ?? 2;
+    if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 8) throw new Error("maxDepth must be between 1 and 8");
     const handoffCounts = new Map<string, number>();
     return {
       name: "agents.handoff",
@@ -40,6 +42,8 @@ export class AgentCoordinator {
       inputSchema: handoffInputSchema,
       execute: async ({ agentId, task }, context: ToolContext) => {
         if (!allowed.has(agentId)) throw new Error(`Agent is not allowed for handoff: ${agentId}`);
+        const depth = (context.sessionId.match(/:handoff:/g) ?? []).length;
+        if (depth >= maxDepth) throw new Error("Maximum nested agent handoff depth reached");
         const handoffCount = handoffCounts.get(context.sessionId) ?? 0;
         if (handoffCount >= maxHandoffs) throw new Error("Handoff limit reached for this supervisor run");
         if (handoffCounts.size >= 10_000 && !handoffCounts.has(context.sessionId)) {
@@ -48,7 +52,7 @@ export class AgentCoordinator {
         }
         handoffCounts.set(context.sessionId, handoffCount + 1);
         const sessionId = `${context.sessionId}:handoff:${handoffCount + 1}`;
-        const result = await this.runTask({ agentId, task, sessionId }, context.signal);
+        const result = await this.runTask({ agentId, task, sessionId, ...(context.authorizeTool ? { authorizeTool: context.authorizeTool } : {}) }, context.signal);
         const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
         if (!reply) throw new Error(`Agent ${agentId} returned no final assistant response`);
         return `Specialist ${agentId} result:\n${reply.content}`;
