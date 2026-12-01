@@ -235,10 +235,11 @@ That's it. MindCore AI is running on your machine. 🎉
 
 ### 🔟 (Optional) Start the Telegram channel
 
-Create a Telegram bot with BotFather, then set its token in your local environment:
+Create a Telegram bot with BotFather, find your numeric Telegram user ID (for example with a user-ID lookup bot), then set both values in your local environment. MindCore denies inbound users not listed in the allowlist:
 
 ```bash
 export MINDCORE_TELEGRAM_BOT_TOKEN=your-telegram-bot-token
+export MINDCORE_TELEGRAM_ALLOWED_USERS=123456789
 pnpm dev channels
 ```
 
