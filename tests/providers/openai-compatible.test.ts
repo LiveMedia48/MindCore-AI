@@ -51,6 +51,19 @@ describe("OpenAICompatibleAdapter", () => {
     expect(clientCalls).toBe(1);
   });
 
+  it("cancels a retry delay when the caller aborts", async () => {
+    const controller = new AbortController();
+    const adapter = new OpenAICompatibleAdapter({
+      baseUrl: "https://provider.example/v1",
+      maxRetries: 2,
+      retryBaseDelayMs: 1_000,
+      fetch: async () => new Response("busy", { status: 503 })
+    });
+    const pending = adapter.complete({ ...request, signal: controller.signal });
+    setTimeout(() => controller.abort(new Error("cancel retry")), 10);
+    await expect(pending).rejects.toThrow("cancel retry");
+  });
+
   it("rejects insecure non-loopback endpoints", () => {
     expect(() => new OpenAICompatibleAdapter({ baseUrl: "http://provider.example/v1" })).toThrow(/HTTPS/);
   });
