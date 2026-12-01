@@ -366,11 +366,25 @@ async function main(): Promise<void> {
     if (action === "list") { stdout.write(JSON.stringify(await store.list(), null, 2) + "\n"); return; }
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     if (["vector-add", "vector-search", "vector-list", "vector-forget", "vector-purge-expired"].includes(action)) {
+      const vectorPath = join(config.dataDir, "vector-memory", "records.json");
+      if (["vector-list", "vector-forget", "vector-purge-expired"].includes(action)) {
+        const vectors = new FileVectorMemoryStore(vectorPath, { provider: "maintenance", embed: async () => [] });
+        if (action === "vector-list") { stdout.write(JSON.stringify(await vectors.list(), null, 2) + "\n"); return; }
+        if (action === "vector-purge-expired") {
+          const removed = await vectors.purgeExpired();
+          stdout.write(`Removed ${removed} expired semantic memory records\n`);
+          return;
+        }
+        const id = process.argv[4];
+        if (!id) throw new Error("Usage: mindcore memory vector-forget <record-id|group-id>");
+        stdout.write((await vectors.forget(id) ? "Semantic memory deleted\n" : "Semantic memory not found\n"));
+        return;
+      }
       const embeddingModel = process.env.MINDCORE_EMBEDDING_MODEL;
       if (!embeddingModel) throw new Error("Set MINDCORE_EMBEDDING_MODEL to enable semantic memory");
       const apiKey = process.env[config.provider.apiKeyEnv];
       const embeddings = new OpenAICompatibleEmbeddingAdapter({ baseUrl: config.provider.baseUrl, model: embeddingModel, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
-      const vectors = new FileVectorMemoryStore(join(config.dataDir, "vector-memory", "records.json"), embeddings);
+      const vectors = new FileVectorMemoryStore(vectorPath, embeddings);
       if (action === "vector-add") {
         const args = process.argv.slice(4);
         let expiresAt: string | undefined;
@@ -386,22 +400,7 @@ async function main(): Promise<void> {
         stdout.write(`Saved semantic memory group ${parentId} (${records.length} chunk${records.length === 1 ? "" : "s"})${expiresAt ? ` · expires ${expiresAt}` : ""}\n`);
         return;
       }
-      if (action === "vector-purge-expired") {
-        const removed = await vectors.purgeExpired();
-        stdout.write(`Removed ${removed} expired semantic memory records\n`);
-        return;
-      }
-      if (action === "vector-search") {
-        stdout.write(JSON.stringify(await vectors.search(process.argv.slice(4).join(" ")), null, 2) + "\n");
-        return;
-      }
-      if (action === "vector-list") {
-        stdout.write(JSON.stringify(await vectors.list(), null, 2) + "\n");
-        return;
-      }
-      const id = process.argv[4];
-      if (!id) throw new Error("Usage: mindcore memory vector-forget <record-id|group-id>");
-      stdout.write((await vectors.forget(id) ? "Semantic memory deleted\n" : "Semantic memory not found\n"));
+      stdout.write(JSON.stringify(await vectors.search(process.argv.slice(4).join(" ")), null, 2) + "\n");
       return;
     }
     throw new Error("Usage: mindcore memory <add|search|list|forget|vector-add|vector-search|vector-list|vector-forget|vector-purge-expired> [text-or-id]");
