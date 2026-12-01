@@ -50,7 +50,7 @@ async function chat(sessionId: string): Promise<void> {
       for await (const event of runtime.stream({
         sessionId, model: config.provider.model,
         messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
-        maxTurns: config.runtime.maxTurns
+        maxTurns: config.runtime.maxTurns, toolTimeoutMs: config.runtime.toolTimeoutMs
       })) {
         if (event.type === "delta") stdout.write(event.content);
         else reply = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     const config = loadConfig();
     const apiKey = process.env[config.provider.apiKeyEnv];
     const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
-    const gateway = new HttpGateway({ host: process.env.MINDCORE_GATEWAY_HOST ?? "127.0.0.1", port: Number(process.env.MINDCORE_GATEWAY_PORT ?? "3333"), model: config.provider.model, adapter, tools: new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })), ...(process.env.MINDCORE_GATEWAY_TOKEN ? { authToken: process.env.MINDCORE_GATEWAY_TOKEN } : {}), allowRemote: config.security.allowRemoteGateway, maxTurns: config.runtime.maxTurns });
+    const gateway = new HttpGateway({ host: process.env.MINDCORE_GATEWAY_HOST ?? "127.0.0.1", port: Number(process.env.MINDCORE_GATEWAY_PORT ?? "3333"), model: config.provider.model, adapter, tools: new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })), ...(process.env.MINDCORE_GATEWAY_TOKEN ? { authToken: process.env.MINDCORE_GATEWAY_TOKEN } : {}), allowRemote: config.security.allowRemoteGateway, maxTurns: config.runtime.maxTurns, toolTimeoutMs: config.runtime.toolTimeoutMs });
     const address = await gateway.start();
     stdout.write(`MindCore Gateway listening on http://${address.address}:${address.port}\n`);
     process.on("SIGINT", () => { void gateway.close(); });
