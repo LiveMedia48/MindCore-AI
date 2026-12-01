@@ -69,7 +69,7 @@ export class FileVectorMemoryStore {
     }, options.expiresAt)));
   }
 
-  async list(): Promise<VectorMemoryRecord[]> { return (await this.#read()).filter((record) => !this.#isExpired(record));
+  async list(): Promise<VectorMemoryRecord[]> { return (await this.#read()).filter((record) => !this.#isExpired(record)); }
 
   async search(query: string, options: VectorMemorySearchOptions = {}): Promise<Array<VectorMemoryRecord & { score: number }>> {
     if (!query.trim()) return [];
