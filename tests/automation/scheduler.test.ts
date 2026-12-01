@@ -39,6 +39,20 @@ describe("AutomationScheduler", () => {
     await scheduler.stop();
   });
 
+  it("reschedules recurring cron jobs at the next timezone-local occurrence", async () => {
+    const { scheduler } = await createScheduler();
+    const handler = vi.fn(async () => undefined);
+    await scheduler.schedule({ id: "cron-1", runAt: Date.now() - 1, cron: "* * * * *", timezone: "UTC", payload: "cron" });
+    await scheduler.start(handler);
+    expect(handler).toHaveBeenCalledOnce();
+    const jobs = await scheduler.list();
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.cron).toBe("* * * * *");
+    expect(jobs[0]?.runAt).toBeGreaterThan(Date.now());
+    expect(jobs[0]?.runAt! % 60_000).toBe(0);
+    await scheduler.stop();
+  });
+
   it("retries failed jobs after the configured delay", async () => {
     const { scheduler } = await createScheduler();
     const handler = vi.fn(async () => { throw new Error("temporary failure"); });
