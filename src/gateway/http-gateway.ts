@@ -5,18 +5,20 @@ import { z } from "zod";
 import { AgentRuntime } from "../core/agent-runtime.js";
 import { ToolRegistry } from "../core/tool-registry.js";
 import type { ModelAdapter, AgentMessage } from "../core/types.js";
+import type { FileSessionStore } from "../storage/session-store.js";
 
 const chatRequestSchema = z.object({
   model: z.string().min(1).optional(),
+  session_id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/).optional(),
   messages: z.array(z.object({ role: z.enum(["system", "user", "assistant", "tool"]), content: z.string(), name: z.string().optional(), tool_call_id: z.string().optional() })).min(1).max(256),
   max_turns: z.number().int().min(1).max(64).optional(),
   stream: z.boolean().optional()
 });
-export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; toolTimeoutMs?: number; rateLimitPerMinute?: number; }
+export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; toolTimeoutMs?: number; rateLimitPerMinute?: number; sessionStore?: FileSessionStore; }
 
-function send(response: ServerResponse, status: number, value: unknown): void {
+function send(response: ServerResponse, status: number, value: unknown, headers: Record<string, string> = {}): void {
   const body = JSON.stringify(value);
-  response.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(body), "cache-control": "no-store" });
+  response.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(body), "cache-control": "no-store", ...headers });
   response.end(body);
 }
 function writeSse(response: ServerResponse, value: unknown): Promise<void> {
@@ -63,10 +65,22 @@ export class HttpGateway {
     if (!this.#server.listening) return;
     await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
   }
+  #authorized(request: IncomingMessage): boolean {
+    if (!this.#options.authToken) return true;
+    const authorization = request.headers.authorization ?? "";
+    const supplied = authorization.startsWith("Bearer ") ? Buffer.from(authorization.slice(7)) : Buffer.alloc(0);
+    const expected = Buffer.from(this.#options.authToken);
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  }
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (request.method === "GET" && url.pathname === "/health") { send(response, 200, { status: "ok", service: "MindCore AI" }); return; }
+      if (!this.#authorized(request)) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
+      if (request.method === "GET" && url.pathname === "/v1/models") {
+        send(response, 200, { object: "list", data: [{ id: this.#options.model, object: "model", created: 0, owned_by: "mindcore" }] });
+        return;
+      }
       if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
       const clientKey = request.socket.remoteAddress ?? "unknown";
       const now = Date.now();
@@ -74,31 +88,35 @@ export class HttpGateway {
       if (!bucket || now - bucket.windowStart >= 60_000) this.#rateBuckets.set(clientKey, { windowStart: now, count: 1 });
       else if (bucket.count >= this.#options.rateLimitPerMinute) { send(response, 429, { error: { message: "Rate limit exceeded" } }); return; }
       else bucket.count += 1;
-      if (this.#options.authToken) {
-        const authorization = request.headers.authorization ?? "";
-        const supplied = authorization.startsWith("Bearer ") ? Buffer.from(authorization.slice(7)) : Buffer.alloc(0);
-        const expected = Buffer.from(this.#options.authToken);
-        const authorized = supplied.length === expected.length && timingSafeEqual(supplied, expected);
-        if (!authorized) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
-      }
       const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
       const model = input.model ?? this.#options.model;
-      const messages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
+      const sessionId = input.session_id ?? `gateway-${randomUUID()}`;
+      const suppliedMessages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
+      const persisted = this.#options.sessionStore ? await this.#options.sessionStore.read(sessionId) : [];
+      const isSingleTurn = suppliedMessages.length === 1 && suppliedMessages[0]?.role === "user";
+      const messages = isSingleTurn && persisted.length ? [...persisted, ...suppliedMessages] : suppliedMessages;
+      const latestUser = [...suppliedMessages].reverse().find((message) => message.role === "user");
+      const persistTurn = async (reply: AgentMessage): Promise<void> => {
+        if (!this.#options.sessionStore) return;
+        if (latestUser) await this.#options.sessionStore.append(sessionId, latestUser);
+        await this.#options.sessionStore.append(sessionId, reply);
+      };
       const runtime = new AgentRuntime(this.#options.adapter, this.#options.tools ?? new ToolRegistry());
-      const sessionId = `gateway-${randomUUID()}`;
 
       if (input.stream) {
         const id = `chatcmpl-${randomUUID()}`;
         const created = Math.floor(Date.now() / 1000);
         const controller = new AbortController();
         response.once("close", () => { if (!response.writableEnded) controller.abort(new Error("Client disconnected")); });
-        response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" });
+        response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no", "x-mindcore-session-id": sessionId });
         try {
           await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }] });
           for await (const event of runtime.stream({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}), signal: controller.signal })) {
             if (event.type === "delta") {
               await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { content: event.content }, finish_reason: null }] });
             } else {
+              const reply = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
+              if (reply) await persistTurn(reply);
               await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: {}, finish_reason: event.result.finishReason === "length" ? "length" : "stop" }] });
             }
           }
@@ -115,7 +133,8 @@ export class HttpGateway {
       const result = await runtime.run({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, ...(this.#options.toolTimeoutMs ? { toolTimeoutMs: this.#options.toolTimeoutMs } : {}) });
       const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
       if (!reply) { send(response, 502, { error: { message: "Agent run produced no final assistant response" } }); return; }
-      send(response, 200, { id: `chatcmpl-${randomUUID()}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model, choices: [{ index: 0, message: { role: "assistant", content: reply.content }, finish_reason: "stop" }] });
+      await persistTurn(reply);
+      send(response, 200, { id: `chatcmpl-${randomUUID()}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model, session_id: sessionId, choices: [{ index: 0, message: { role: "assistant", content: reply.content }, finish_reason: result.finishReason === "length" ? "length" : "stop" }] }, { "x-mindcore-session-id": sessionId });
     } catch (error) {
       if (response.headersSent) { if (!response.destroyed) response.end(); return; }
       const message = error instanceof Error ? error.message : String(error);
