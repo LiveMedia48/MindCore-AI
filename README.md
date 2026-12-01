@@ -168,9 +168,17 @@ pnpm test
 pnpm dev doctor
 ```
 
-**What you should see:** `MindCore configuration: PASS`, Node.js version, provider endpoint/model, key-presence status, workspace path, and gateway remote-access state. This command validates local configuration only; it does not contact the provider.
+**What you should see:** `MindCore configuration: PASS`, Node.js version, provider endpoint/model, key-presence status, workspace path, and gateway remote-access state. This validates local configuration without contacting the provider.
 
-**If a check fails**, the message tells you exactly what to fix. Fix it, then re-run `pnpm dev doctor`.
+To test the actual endpoint, model, and API key with a short completion request:
+
+```bash
+pnpm dev doctor --provider
+```
+
+This sends one test prompt to your configured provider and reports `Provider connectivity: PASS` or `FAIL`. It may incur a small provider charge.
+
+**If a check fails**, fix the reported setting, then rerun the appropriate doctor command.
 
 ### 9️⃣ Start chatting 🎉
 
@@ -234,7 +242,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Reinstall dependencies | `pnpm install` |
 | Rebuild after code changes | `pnpm build` |
 | Run tests | `pnpm test` |
-| Configure MindCore interactively | `pnpm dev setup` |\n| Check local configuration | `pnpm dev doctor` |
+| Configure MindCore interactively | `pnpm dev setup` |\n| Check local configuration | `pnpm dev doctor` |\n| Test provider connection | `pnpm dev doctor --provider` |
 | Chat in the terminal | `pnpm dev chat` |
 | Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
 | Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
