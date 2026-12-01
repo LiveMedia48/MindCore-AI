@@ -28,5 +28,6 @@ Vector records are stored separately under `.mindcore/vector-memory/records.json
 - The store embeds each memory and query, then ranks records using cosine similarity.
 - Top-K and minimum-score filters are supported by the library API.
 - Embedding dimensions must remain consistent for a store. Use the same embedding model for writes and queries.
+- Add and forget operations are serialized within each store instance to avoid same-instance lost updates. This is not a distributed lock; do not share one vector file across multiple concurrently writing processes.
 - Keyword and vector results are merged with reciprocal-rank fusion plus a bounded cosine-similarity boost. Exact normalized duplicates keep the keyword record, and the final context remains character-bounded. This is an initial hybrid ranker, not a learned reranker. Chunking, reranking, retention policies, and index compaction are not yet implemented.
 - The selected embedding provider receives memory and query text. Do not store secrets or sensitive personal data in memory.
