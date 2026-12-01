@@ -41,6 +41,22 @@ export function parseCronExpression(expression: string): ParsedCron {
 
 const weekdayIndex: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
+function localDateKey(parts: Record<string, string>): number {
+  return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+}
+
+function nextLocalDay(candidate: number, parts: Record<string, string>, formatter: Intl.DateTimeFormat): number {
+  const currentDate = localDateKey(parts);
+  let next = candidate + 23 * 60 * 60 * 1000;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const nextParts = Object.fromEntries(formatter.formatToParts(new Date(next)).map((part) => [part.type, part.value]));
+    const difference = (localDateKey(nextParts) - currentDate) / 86_400_000;
+    if (difference === 1) return next;
+    next += difference < 1 ? 60 * 60 * 1000 : -60 * 60 * 1000;
+  }
+  return candidate + 24 * 60 * 60 * 1000;
+}
+
 export function nextCronOccurrence(expression: string, timezone = "UTC", afterMs = Date.now()): number {
   const cron = parseCronExpression(expression);
   const formatter = new Intl.DateTimeFormat("en-US", {
@@ -53,21 +69,32 @@ export function nextCronOccurrence(expression: string, timezone = "UTC", afterMs
     weekday: "short",
     hourCycle: "h23"
   });
-  const start = Math.floor(afterMs / 60_000) * 60_000 + 60_000;
-  const maxMinutes = 366 * 24 * 60;
-  for (let offset = 0; offset < maxMinutes; offset += 1) {
-    const candidate = start + offset * 60_000;
+  let candidate = Math.floor(afterMs / 60_000) * 60_000 + 60_000;
+  let searchedMinutes = 0;
+  const maxSearchMinutes = 8 * 366 * 24 * 60;
+  while (searchedMinutes < maxSearchMinutes) {
     const parts = Object.fromEntries(formatter.formatToParts(new Date(candidate)).map((part) => [part.type, part.value]));
     const minute = Number(parts.minute), hour = Number(parts.hour), day = Number(parts.day), month = Number(parts.month);
     const weekday = weekdayIndex[parts.weekday ?? ""];
-    if (!cron.minute.values.has(minute) || !cron.hour.values.has(hour) || !cron.month.values.has(month)) continue;
     const dayMatches = cron.day.values.has(day);
     const weekdayMatches = weekday !== undefined && cron.weekday.values.has(weekday);
     const calendarMatches = cron.day.wildcard && cron.weekday.wildcard ? true
       : cron.day.wildcard ? weekdayMatches
       : cron.weekday.wildcard ? dayMatches
       : dayMatches || weekdayMatches;
-    if (calendarMatches) return candidate;
+    if (!cron.month.values.has(month) || !calendarMatches) {
+      const next = nextLocalDay(candidate, parts, formatter);
+      const skipped = Math.max(1, Math.floor((next - candidate) / 60_000));
+      candidate = next;
+      searchedMinutes += skipped;
+      continue;
+    }
+    if (!cron.minute.values.has(new Date(candidate).getUTCMinutes()) || !cron.minute.values.has(minute) || !cron.hour.values.has(hour)) {
+      candidate += 60_000;
+      searchedMinutes += 1;
+      continue;
+    }
+    return candidate;
   }
-  throw new Error("Cron expression has no occurrence within 366 days");
+  throw new Error("Cron expression has no occurrence within eight years");
 }
