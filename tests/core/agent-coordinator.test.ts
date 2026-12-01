@@ -18,6 +18,34 @@ describe("AgentCoordinator", () => {
     expect(results.map((result) => result.ok)).toEqual([true, true]);
     expect(results[0]).toMatchObject({ ok: true, result: { messages: [{ content: "Research carefully" }, { content: "Research X" }, { content: "research result" }] } });
   });
+  it("lets a supervisor hand off to an approved specialist", async () => {
+    const coordinator = new AgentCoordinator();
+    coordinator.register({ id: "researcher", name: "Researcher", description: "Research tasks", model: "mock", systemPrompt: "You are a careful researcher", runtime: runtime("Verified research result") });
+    const tools = new ToolRegistry();
+    const handoff = coordinator.createHandoffTool({ allowedAgentIds: ["researcher"], maxHandoffs: 2 });
+    expect(handoff.requiresApproval).toBe(true);
+    tools.register(handoff);
+    const responses = [
+      { message: { role: "assistant" as const, content: "", toolCalls: [{ id: "handoff-1", name: "agents.handoff", arguments: { agentId: "researcher", task: "Research the topic" } }] }, finishReason: "tool_calls" as const },
+      { message: { role: "assistant" as const, content: "Final answer based on specialist work" }, finishReason: "stop" as const }
+    ];
+    const supervisorAdapter: ModelAdapter = {
+      provider: "supervisor-test",
+      complete: async (_request: ModelRequest) => {
+        const response = responses.shift();
+        if (!response) throw new Error("No supervisor response remains");
+        return response;
+      }
+    };
+    const result = await new AgentRuntime(supervisorAdapter, tools).run({
+      sessionId: "supervisor-session",
+      model: "mock",
+      messages: [{ role: "user", content: "Complete the research task" }],
+      authorizeTool: async () => true
+    });
+    expect(result.messages.some((message) => message.role === "tool" && message.content.includes("Verified research result"))).toBe(true);
+    expect(result.messages.at(-1)?.content).toBe("Final answer based on specialist work");
+  });
   it("reports unknown agents as task errors", async () => {
     const coordinator = new AgentCoordinator();
     const results = await coordinator.runParallel([{ agentId: "missing", task: "Do work", sessionId: "x" }]);
