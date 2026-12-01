@@ -11,7 +11,25 @@ const responseSchema = z.object({
   })).min(1)
 });
 
-export interface OpenAICompatibleOptions { baseUrl: string; apiKey?: string; timeoutMs?: number; fetch?: typeof fetch; }
+export interface OpenAICompatibleOptions { baseUrl: string; apiKey?: string; timeoutMs?: number; maxRetries?: number; retryBaseDelayMs?: number; fetch?: typeof fetch; }
+
+const retryableStatus = new Set([408, 429, 500, 502, 503, 504]);
+
+function waitForRetry(delayMs: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(signal.reason ?? new Error("Model request aborted"));
+  return new Promise<void>((resolveDelay, rejectDelay) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolveDelay();
+    }, delayMs);
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      rejectDelay(signal.reason ?? new Error("Model request aborted"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 function requestMessages(request: ModelRequest): unknown[] {
   return request.messages.map((message) => ({
@@ -34,6 +52,8 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
   readonly #baseUrl: string;
   readonly #apiKey: string | undefined;
   readonly #timeoutMs: number;
+  readonly #maxRetries: number;
+  readonly #retryBaseDelayMs: number;
   readonly #fetch: typeof fetch;
 
   constructor(options: OpenAICompatibleOptions) {
@@ -42,7 +62,25 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     this.#baseUrl = url.toString().replace(/\/$/, "");
     this.#apiKey = options.apiKey;
     this.#timeoutMs = options.timeoutMs ?? 120_000;
+    this.#maxRetries = options.maxRetries ?? 2;
+    this.#retryBaseDelayMs = options.retryBaseDelayMs ?? 250;
+    if (!Number.isInteger(this.#maxRetries) || this.#maxRetries < 0 || this.#maxRetries > 5) throw new Error("maxRetries must be between 0 and 5");
+    if (!Number.isInteger(this.#retryBaseDelayMs) || this.#retryBaseDelayMs < 1 || this.#retryBaseDelayMs > 5_000) throw new Error("retryBaseDelayMs must be between 1 and 5000");
     this.#fetch = options.fetch ?? fetch;
+  }
+
+  async #fetchWithRetry(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
+    for (let attempt = 0; attempt <= this.#maxRetries; attempt += 1) {
+      try {
+        const response = await this.#fetch(url, { ...init, signal });
+        if (!retryableStatus.has(response.status) || attempt === this.#maxRetries) return response;
+        await response.body?.cancel().catch(() => undefined);
+      } catch (error) {
+        if (signal.aborted || attempt === this.#maxRetries) throw signal.reason ?? error;
+      }
+      await waitForRetry(Math.min(this.#retryBaseDelayMs * 2 ** attempt, 5_000), signal);
+    }
+    throw new Error("Model provider retry loop exhausted");
   }
 
   async complete(request: ModelRequest): Promise<ModelResponse> {
@@ -55,12 +93,11 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
         body.tools = request.tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.jsonSchema ?? z.toJSONSchema(tool.inputSchema) } }));
         body.tool_choice = "auto";
       }
-      const response = await this.#fetch(`${this.#baseUrl}/chat/completions`, {
+      const response = await this.#fetchWithRetry(`${this.#baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", ...(this.#apiKey ? { authorization: `Bearer ${this.#apiKey}` } : {}) },
-        body: JSON.stringify(body),
-        signal
-      });
+        body: JSON.stringify(body)
+      }, signal);
       const raw: unknown = await response.json();
       if (!response.ok) throw new Error(`Model provider request failed: HTTP ${response.status} ${JSON.stringify(raw)}`);
       const parsed = responseSchema.parse(raw);
@@ -89,12 +126,11 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
         body.tools = request.tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: z.toJSONSchema(tool.inputSchema) } }));
         body.tool_choice = "auto";
       }
-      const response = await this.#fetch(`${this.#baseUrl}/chat/completions`, {
+      const response = await this.#fetchWithRetry(`${this.#baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "text/event-stream", ...(this.#apiKey ? { authorization: `Bearer ${this.#apiKey}` } : {}) },
-        body: JSON.stringify(body),
-        signal
-      });
+        body: JSON.stringify(body)
+      }, signal);
       if (!response.ok) {
         const detail = await response.text();
         throw new Error(`Model provider stream failed: HTTP ${response.status} ${detail.slice(0, 2000)}`);
