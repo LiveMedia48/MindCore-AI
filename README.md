@@ -56,7 +56,7 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Interactive CLI chat & durable sessions | ✅ |
 | OpenAI-compatible HTTP gateway & SSE responses | ✅ |
 | Keyword memory & optional vector semantic retrieval | ✅ |
-| Memory context injection into interactive chat | 🟡 Basic bounded retrieval |
+| Hybrid keyword/semantic memory context injection | 🟡 Initial rank fusion |
 | Tool registry, policies, approval gates & timeouts | ✅ |
 | Workspace filesystem tools | 🟡 Approval-gated; not an OS sandbox |
 | MCP stdio client & tool bridge | 🟡 Initial client integration |
@@ -344,7 +344,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 
 - [ ] Recursive / hierarchical multi-agent workflows
 - [ ] Browser automation
-- [ ] Weighted hybrid ranking, chunking, reranking, retention and index compaction
+- [x] Initial reciprocal-rank + similarity hybrid retrieval\n- [ ] Chunking, reranking, retention and index compaction
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
 - [ ] Scheduler web management, cron and timezone-aware jobs
 - [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
