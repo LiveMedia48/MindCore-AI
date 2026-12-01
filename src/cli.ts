@@ -151,8 +151,8 @@ async function chat(sessionId: string): Promise<void> {
         messages: [{ role: "system", content: systemPrompt }, ...history],
         maxTurns: config.runtime.maxTurns,
         toolTimeoutMs: config.runtime.toolTimeoutMs,
-        authorizeTool: async (tool) => {
-          const answer = (await terminal.question(`Approve tool ${tool.name}? (y/N) `)).trim().toLowerCase();
+        authorizeTool: async (tool, input) => {
+          const answer = (await terminal.question(`Approve tool ${tool.name} with input ${JSON.stringify(input)}? (y/N) `)).trim().toLowerCase();
           return answer === "y" || answer === "yes";
         }
       })) {
