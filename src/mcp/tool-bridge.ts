@@ -89,6 +89,7 @@ export async function registerMcpTools(serverId: string, client: McpStdioClient,
         name,
         description: definition.description ?? `MCP tool ${definition.name}`,
         inputSchema: z.unknown(),
+        jsonSchema: definition.inputSchema,
         execute: async (input: unknown, context: ToolContext) => {
           validateSchema(definition.inputSchema, input);
           const result = await client.callTool(definition.name, input, context.signal);
