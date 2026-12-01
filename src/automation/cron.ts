@@ -89,7 +89,7 @@ export function nextCronOccurrence(expression: string, timezone = "UTC", afterMs
       searchedMinutes += skipped;
       continue;
     }
-    if (!cron.minute.values.has(new Date(candidate).getUTCMinutes()) || !cron.minute.values.has(minute) || !cron.hour.values.has(hour)) {
+    if (!cron.minute.values.has(minute) || !cron.hour.values.has(hour)) {
       candidate += 60_000;
       searchedMinutes += 1;
       continue;
