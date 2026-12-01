@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { mkdir, writeFile, chmod } from "node:fs/promises";
+import { mkdir, writeFile, chmod, copyFile, rename, access, unlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { mindCoreConfigSchema, parseConfig } from "./config.js";
 
@@ -33,14 +33,39 @@ export async function runSetupWizard(): Promise<void> {
       security: { requireToolApproval: !/^no$/i.test(requireApprovalText), allowRemoteGateway: false }
     });
     const file = configFilePath();
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, JSON.stringify(config, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
-    try { await chmod(file, 0o600); } catch { /* Windows may not support POSIX mode bits. */ }
+    await saveConfig(config, file);
     stdout.write(`\nSetup saved: ${file}\n`);
     stdout.write(`API key: not stored. Set ${apiKeyEnv || "(no key env)"} in your shell if your provider requires one.\n`);
     stdout.write("Next: mindcore doctor, then mindcore chat\n");
   } finally {
     terminal.close();
+  }
+}
+
+/** Persist validated setup atomically; preserve the previous profile as a private backup. */
+export async function saveConfig(value: unknown, filePath = configFilePath()): Promise<string> {
+  const config = parseConfig(value);
+  const file = resolve(filePath);
+  const directory = dirname(file);
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const temporary = `${file}.${process.pid}.tmp`;
+  const backup = `${file}.bak`;
+  try {
+    await writeFile(temporary, JSON.stringify(config, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+    try { await chmod(temporary, 0o600); } catch { /* Windows may not support POSIX mode bits. */ }
+    try {
+      await access(file);
+      await copyFile(file, backup);
+      try { await chmod(backup, 0o600); } catch { /* Windows may not support POSIX mode bits. */ }
+    } catch {
+      // First setup: no previous profile to back up.
+    }
+    await rename(temporary, file);
+    try { await chmod(file, 0o600); } catch { /* Windows may not support POSIX mode bits. */ }
+    return file;
+  } catch (error) {
+    try { await unlink(temporary); } catch { /* Temporary file may not exist. */ }
+    throw error;
   }
 }
 
