@@ -43,7 +43,7 @@ export async function createFileSystemTools(options: FileSystemToolsOptions): Pr
     }
   };
 
-  const listDirectoryTool: ToolDefinition<{ path?: string }> = {
+  const listDirectoryTool: ToolDefinition<{ path: string }> = {
     name: "fs.list_directory",
     description: "List entries in a directory inside the configured workspace.",
     inputSchema: z.object({ path: z.string().max(1024).default(".") }).strict(),
