@@ -78,10 +78,13 @@ describe("AgentRuntime", () => {
     })) events.push(event);
     expect(modelTurn).toBe(2);
     expect(events).toContainEqual({ type: "delta", content: "12" });
-    expect(events.at(-1)).toMatchObject({
-      type: "done",
-      result: { finishReason: "stop", messages: [{ role: "tool", content: "12", toolCallId: "call-stream-1" }, { role: "assistant", content: "12" }] }
-    });
+    const finalEvent = events.at(-1);
+    expect(finalEvent?.type).toBe("done");
+    if (finalEvent?.type === "done") {
+      expect(finalEvent.result.finishReason).toBe("stop");
+      expect(finalEvent.result.messages).toContainEqual({ role: "tool", name: "math.double", content: "12", toolCallId: "call-stream-1" });
+      expect(finalEvent.result.messages.at(-1)).toMatchObject({ role: "assistant", content: "12" });
+    }
   });
   it("rejects invalid turn limits", async () => {
     const runtime = new AgentRuntime(adapter([]), new ToolRegistry());
