@@ -41,6 +41,7 @@ describe("FileVectorMemoryStore", () => {
     const record = await store.add("cat memory");
     await expect(store.forget(record.id)).resolves.toBe(true);
     await expect(store.forget(record.id)).resolves.toBe(false);
+    await store.add("keep a cat memory for the dimension check");
     const mismatched: EmbeddingAdapter = { provider: "bad", embed: async () => [1, 2] };
     const other = new FileVectorMemoryStore(join(directory, "vectors.json"), mismatched);
     await expect(other.add("new memory")).rejects.toThrow(/dimension mismatch/);
