@@ -12,6 +12,18 @@ describe("buildMemoryContext", () => {
     expect(result.match(/The workshop opens at 9 AM/g)).toHaveLength(1);
   });
 
+  it("uses semantic similarity to promote a strong match in hybrid ranking", () => {
+    const result = buildMemoryContext(
+      [
+        { id: "k1", content: "A weak keyword match", tags: [], createdAt: "2026-01-01" },
+        { id: "k2", content: "Another keyword match", tags: [], createdAt: "2026-01-02" },
+        { id: "k3", content: "Third keyword match", tags: [], createdAt: "2026-01-03" }
+      ],
+      [{ id: "v1", content: "Highly relevant semantic result", embedding: [1], createdAt: "2026-01-04", score: 0.99 }]
+    );
+    expect(result.indexOf("[semantic 0.990]")).toBeLessThan(result.indexOf("[keyword]"));
+  });
+
   it("enforces the context size limit", () => {
     const result = buildMemoryContext([{ id: "k", content: "x".repeat(1000), tags: [], createdAt: "2026-01-01" }], [], 256);
     expect(result.length).toBeLessThanOrEqual(256);
