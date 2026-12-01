@@ -17,6 +17,7 @@ import { McpStdioClient } from "./mcp/stdio-client.js";
 import { registerMcpTools } from "./mcp/tool-bridge.js";
 import { OpenAICompatibleEmbeddingAdapter } from "./memory/embedding-adapter.js";
 import { FileVectorMemoryStore } from "./storage/vector-memory-store.js";
+import { createFileSystemTools } from "./tools/filesystem-tools.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
@@ -76,6 +77,8 @@ async function chat(sessionId: string): Promise<void> {
   const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
   const store = new FileSessionStore(join(config.dataDir, "sessions"));
   const tools = new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval }));
+  const workspaceRoot = process.env.MINDCORE_WORKSPACE ?? process.cwd();
+  for (const tool of await createFileSystemTools({ workspaceRoot })) tools.register(tool);
   const closeMcp = await connectMcpTools(tools);
   const runtime = new AgentRuntime(adapter, tools);
   const history = await store.read(sessionId);
