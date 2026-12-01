@@ -16,7 +16,7 @@ export interface OpenAICompatibleOptions { baseUrl: string; apiKey?: string; tim
 export class OpenAICompatibleAdapter implements ModelAdapter {
   readonly provider = "openai-compatible";
   readonly #baseUrl: string;
-  readonly #apiKey?: string;
+  readonly #apiKey: string | undefined;
   readonly #timeoutMs: number;
   readonly #fetch: typeof fetch;
   constructor(options: OpenAICompatibleOptions) {
