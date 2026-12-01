@@ -20,6 +20,7 @@ interface ApprovalEntry extends PendingApproval {
 export class ApprovalBroker {
   readonly #pending = new Map<string, ApprovalEntry>();
   readonly #timeoutMs: number;
+  readonly #maxPending = 256;
 
   constructor(timeoutMs = 120_000) {
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 600_000) {
@@ -39,7 +40,7 @@ export class ApprovalBroker {
       createdAt: new Date().toISOString()
     };
     return new Promise<boolean>((resolveApproval) => {
-      if (signal?.aborted) { resolveApproval(false); return; }
+      if (signal?.aborted || this.#pending.size >= this.#maxPending) { resolveApproval(false); return; }
       const timer = setTimeout(() => { this.decide(id, false); }, this.#timeoutMs);
       const onAbort = () => { this.decide(id, false); };
       signal?.addEventListener("abort", onAbort, { once: true });
