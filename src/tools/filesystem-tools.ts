@@ -27,6 +27,26 @@ export async function createFileSystemTools(options: FileSystemToolsOptions): Pr
     return actual;
   };
 
+  const ensureSafeParent = async (parentPath: string): Promise<void> => {
+    const rel = relative(root, parentPath);
+    let current = root;
+    for (const part of rel.split(sep).filter(Boolean)) {
+      current = resolve(current, part);
+      assertWithin(root, current);
+      try {
+        const details = await lstat(current);
+        if (details.isSymbolicLink() || !details.isDirectory()) throw new Error("Workspace path contains a symbolic link or non-directory component");
+        assertWithin(root, await realpath(current));
+      } catch (error) {
+        if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") {
+          await mkdir(current, { mode: 0o700 });
+        } else {
+          throw error;
+        }
+      }
+    }
+  };
+
   const readFileTool: ToolDefinition<{ path: string }> = {
     name: "fs.read_file",
     description: "Read a UTF-8 text file inside the configured workspace.",
@@ -65,7 +85,7 @@ export async function createFileSystemTools(options: FileSystemToolsOptions): Pr
       if (isAbsolute(path)) throw new Error("Use a workspace-relative path");
       const target = resolve(root, path);
       assertWithin(root, target);
-      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+      await ensureSafeParent(dirname(target));
       const parent = await realpath(dirname(target));
       assertWithin(root, parent);
       try {
