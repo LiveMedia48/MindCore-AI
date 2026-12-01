@@ -29,7 +29,7 @@ describe("workspace filesystem tools", () => {
   it("blocks path traversal and absolute paths", async () => {
     const { registry } = await setup();
     await expect(registry.execute("fs.read_file", { path: "../outside.txt" }, { sessionId: "fs-test" })).rejects.toThrow(/outside/);
-    await expect(registry.execute("fs.write_file", { path: "/tmp/outside.txt", content: "no" }, { sessionId: "fs-test" })).rejects.toThrow(/workspace-relative/);
+    await expect(registry.execute("fs.write_file", { path: "/tmp/outside.txt", content: "no" }, { sessionId: "fs-test", authorizeTool: async () => true })).rejects.toThrow(/workspace-relative/);
   });
 
   it("requires approval for write and delete tools", async () => {
@@ -46,7 +46,7 @@ describe("workspace filesystem tools", () => {
   it("deletes only approved regular files inside the workspace", async () => {
     const { root, registry } = await setup();
     await writeFile(join(root, "remove.txt"), "remove me");
-    await expect(registry.execute("fs.delete_file", { path: "remove.txt" }, { sessionId: "fs-test" })).resolves.toContain("Deleted");
+    await expect(registry.execute("fs.delete_file", { path: "remove.txt" }, { sessionId: "fs-test", authorizeTool: async () => true })).resolves.toContain("Deleted");
     await expect(readFile(join(root, "remove.txt"), "utf8")).rejects.toThrow();
   });
 
