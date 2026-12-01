@@ -123,6 +123,8 @@ A feature is complete only when:
 5. License obligations and upstream attribution are recorded where applicable.
 6. It works on the declared supported platforms, or limitations are explicit.
 
-## Current repository status
+## Current repository status (2026-12-01)
 
-The initial repository contains only README.md, .gitignore and LICENSE. No application runtime has been implemented yet. This roadmap is the research and engineering baseline for the next commits.
+The first runnable foundation is being implemented. Current repository code includes a basic model-neutral agent loop, schema-validated tool registry, OpenAI-compatible chat-completions adapter, validated configuration schema, local JSONL session persistence, asynchronous event bus, explicit approval checks for tools marked as sensitive, and an interactive CLI chat/doctor command. Tests have been added for the event bus, configuration, provider response handling, session storage, and tool approval.
+
+This is an early alpha foundation only. It does not yet provide streaming responses, a complete permission policy engine, isolated tool sandbox, gateway, browser automation, multi-agent orchestration, semantic long-term memory, MCP, channels, or multimodal pipelines. These remain delivery work and must not be advertised as implemented until code and tests exist.
