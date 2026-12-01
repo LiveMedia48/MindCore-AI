@@ -9,7 +9,7 @@
 - Session file access uses no-follow flags for the final path component where supported; the gateway serializes turns and management reads/deletes per session to avoid interleaving.
 - The gateway's per-client rate-limit map is bounded; when capacity is reached, new client buckets are rejected rather than growing memory without limit.
 - The self-hosted control UI uses a restrictive Content Security Policy, no third-party assets, and keeps entered bearer tokens in page memory only.
-- Sensitive gateway tools can request approval through an authenticated pending-approval API; the control UI displays the tool and validated arguments. Decisions are explicit, pending requests time out, and aborted or closed runs fail closed.
+- Sensitive gateway tools can request approval through an authenticated pending-approval API; the control UI displays the tool and validated arguments. Decisions are explicit, pending requests time out, the queue is capped at 256 requests, and aborted or closed runs fail closed.
 - The HTTP gateway binds to loopback by default. Remote binding requires explicit `allowRemote=true` and a bearer token; configured tokens are compared in constant time.
 - The gateway enforces request-body limits, per-client rate limits, request/header timeouts, and aborts streamed runs when the client disconnects.
 - Telegram credentials are supplied through an environment variable and are not written to configuration files or logs. Telegram polling uses HTTPS, only forwards text message content, and requires an explicit numeric sender-ID allowlist; messages from other users are ignored.
