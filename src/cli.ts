@@ -13,6 +13,8 @@ import { FileMemoryStore } from "./storage/memory-store.js";
 import { ChannelManager } from "./channels/channel-manager.js";
 import { TelegramChannel } from "./channels/telegram/telegram-channel.js";
 import { AutomationScheduler, FileScheduledJobStore } from "./automation/scheduler.js";
+import { McpStdioClient } from "./mcp/stdio-client.js";
+import { registerMcpTools } from "./mcp/tool-bridge.js";
 import type { AgentMessage } from "./core/types.js";
 
 function loadConfig() {
@@ -31,12 +33,49 @@ function loadConfig() {
   });
 }
 
+
+function mcpOptions() {
+  const command = process.env.MINDCORE_MCP_COMMAND;
+  if (!command) throw new Error("Set MINDCORE_MCP_COMMAND to the trusted MCP server executable");
+  let args: unknown = [];
+  try { args = JSON.parse(process.env.MINDCORE_MCP_ARGS ?? "[]"); } catch { throw new Error("MINDCORE_MCP_ARGS must be a JSON array of strings"); }
+  if (!Array.isArray(args) || !args.every((item) => typeof item === "string")) throw new Error("MINDCORE_MCP_ARGS must be a JSON array of strings");
+  return { command, args, serverId: process.env.MINDCORE_MCP_SERVER_ID ?? "local" };
+}
+
+async function connectMcpTools(registry: ToolRegistry): Promise<() => Promise<void>> {
+  if (!process.env.MINDCORE_MCP_COMMAND) return async () => undefined;
+  const options = mcpOptions();
+  const client = new McpStdioClient({ command: options.command, args: options.args });
+  try {
+    await client.connect();
+    const unregister = await registerMcpTools(options.serverId, client, registry);
+    return async () => { unregister(); await client.close(); };
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
+}
+
+async function mcpCommand(): Promise<void> {
+  const options = mcpOptions();
+  const client = new McpStdioClient({ command: options.command, args: options.args });
+  try {
+    await client.connect();
+    stdout.write(JSON.stringify(await client.listTools(), null, 2) + "\\n");
+  } finally {
+    await client.close();
+  }
+}
+
 async function chat(sessionId: string): Promise<void> {
   const config = loadConfig();
   const apiKey = process.env[config.provider.apiKeyEnv];
   const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
   const store = new FileSessionStore(join(config.dataDir, "sessions"));
-  const runtime = new AgentRuntime(adapter, new (await import("./core/tool-registry.js")).ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })));
+  const tools = new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval }));
+  const closeMcp = await connectMcpTools(tools);
+  const runtime = new AgentRuntime(adapter, tools);
   const history = await store.read(sessionId);
   const terminal = createInterface({ input: stdin, output: stdout });
   stdout.write(`MindCore AI | model: ${config.provider.model} | session: ${sessionId}\nType /exit to quit.\n\n`);
@@ -53,7 +92,12 @@ async function chat(sessionId: string): Promise<void> {
       for await (const event of runtime.stream({
         sessionId, model: config.provider.model,
         messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
-        maxTurns: config.runtime.maxTurns, toolTimeoutMs: config.runtime.toolTimeoutMs
+        maxTurns: config.runtime.maxTurns,
+        toolTimeoutMs: config.runtime.toolTimeoutMs,
+        authorizeTool: async (tool) => {
+          const answer = (await terminal.question(`Approve tool ${tool.name}? (y/N) `)).trim().toLowerCase();
+          return answer === "y" || answer === "yes";
+        }
       })) {
         if (event.type === "delta") stdout.write(event.content);
         else reply = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
@@ -61,7 +105,7 @@ async function chat(sessionId: string): Promise<void> {
       stdout.write("\n\n");
       if (reply) { history.push(reply); await store.append(sessionId, reply); }
     }
-  } finally { terminal.close(); }
+  } finally { terminal.close(); await closeMcp(); }
 }
 
 
@@ -219,6 +263,7 @@ async function main(): Promise<void> {
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
   if (command === "channels") { await channels(); return; }
   if (command === "automation") { await automation(); return; }
+  if (command === "mcp") { await mcpCommand(); return; }
   if (command === "gateway") {
     const config = loadConfig();
     const apiKey = process.env[config.provider.apiKeyEnv];
@@ -239,7 +284,7 @@ async function main(): Promise<void> {
     if (action === "forget") { const id = process.argv[4]; if (!id) throw new Error("Usage: mindcore memory forget <id>"); stdout.write((await store.forget(id) ? "Memory deleted\n" : "Memory not found\n")); return; }
     throw new Error("Usage: mindcore memory <add|search|list|forget> [text-or-id]");
   }
-  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
+  stdout.write(["MindCore AI", "", "Commands:", "  mindcore chat [session-id]     Start an interactive AI session", "  mindcore gateway              Start the local HTTP gateway", "  mindcore channels              Start configured messaging channels", "  mindcore automation            Manage and run scheduled jobs", "  mindcore mcp                   List tools from a configured MCP server", "  mindcore memory <action>       Manage persistent memories", "  mindcore doctor                Validate local configuration", "  mindcore version               Show version", "  mindcore help                  Show this help", "", "Configure a provider with environment variables. See .env.example."].join("\n") + "\n");
 }
 
 main().catch((error: unknown) => {
