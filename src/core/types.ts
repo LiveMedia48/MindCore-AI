@@ -6,7 +6,7 @@ export interface ModelRequest { model: string; messages: AgentMessage[]; tools: 
 export interface ModelResponse { message: AgentMessage; finishReason: "stop" | "tool_calls" | "length" | "error"; }
 export type ModelStreamEvent = { type: "delta"; content: string } | { type: "done"; finishReason: ModelResponse["finishReason"]; toolCalls?: ToolCall[] };
 export interface ModelAdapter { readonly provider: string; complete(request: ModelRequest): Promise<ModelResponse>; stream?(request: ModelRequest): AsyncIterable<ModelStreamEvent>; }
-export interface ToolContext { signal?: AbortSignal; sessionId: string; timeoutMs?: number; authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>; }
+export interface ToolContext { signal?: AbortSignal; sessionId: string; timeoutMs?: number; authorizeTool?: (tool: ToolDefinition<unknown>, input: unknown) => Promise<boolean>; }
 export interface ToolDefinition<TInput = unknown> { name: string; description: string; requiresApproval?: boolean; inputSchema: ZodType<TInput>; jsonSchema?: Record<string, unknown>; execute(input: TInput, context: ToolContext): Promise<string>; }
 export type AgentEvent =
   | { type: "run_started"; sessionId: string }
