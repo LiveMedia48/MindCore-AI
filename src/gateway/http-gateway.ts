@@ -12,7 +12,7 @@ const chatRequestSchema = z.object({
   max_turns: z.number().int().min(1).max(64).optional(),
   stream: z.boolean().optional()
 });
-export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; rateLimitPerMinute?: number; }
+export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; toolTimeoutMs?: number; rateLimitPerMinute?: number; }
 
 function send(response: ServerResponse, status: number, value: unknown): void {
   const body = JSON.stringify(value);
@@ -95,7 +95,7 @@ export class HttpGateway {
         response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" });
         try {
           await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }] });
-          for await (const event of runtime.stream({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, signal: controller.signal })) {
+          for await (const event of runtime.stream({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, toolTimeoutMs: this.#options.toolTimeoutMs, signal: controller.signal })) {
             if (event.type === "delta") {
               await writeSse(response, { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { content: event.content }, finish_reason: null }] });
             } else {
@@ -112,7 +112,7 @@ export class HttpGateway {
         return;
       }
 
-      const result = await runtime.run({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns });
+      const result = await runtime.run({ sessionId, model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns, toolTimeoutMs: this.#options.toolTimeoutMs });
       const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
       if (!reply) { send(response, 502, { error: { message: "Agent run produced no final assistant response" } }); return; }
       send(response, 200, { id: `chatcmpl-${randomUUID()}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model, choices: [{ index: 0, message: { role: "assistant", content: reply.content }, finish_reason: "stop" }] });
