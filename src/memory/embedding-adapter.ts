@@ -48,8 +48,8 @@ export class OpenAICompatibleEmbeddingAdapter implements EmbeddingAdapter {
       if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data)) throw new Error("Embedding provider returned an invalid response");
       const first = payload.data[0];
       if (!first || typeof first !== "object" || !("embedding" in first) || !Array.isArray(first.embedding)) throw new Error("Embedding provider response did not contain a vector");
-      const vector = first.embedding;
-      if (!vector.length || vector.some((value) => typeof value !== "number" || !Number.isFinite(value))) throw new Error("Embedding provider returned an invalid vector");
+      const vector: unknown[] = first.embedding;
+      if (!vector.length || vector.some((value: unknown) => typeof value !== "number" || !Number.isFinite(value))) throw new Error("Embedding provider returned an invalid vector");
       return vector as number[];
     } finally {
       clearTimeout(timeout);
