@@ -84,7 +84,7 @@ export class HttpGateway {
         send(response, 200, { object: "list", total: ids.length, data: sessions });
         return;
       }
-      const sessionMatch = url.pathname.match(/^\\/v1\\/sessions\\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,127})$/);
+      const sessionMatch = url.pathname.match(/^\/v1\/sessions\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,127})$/);
       if (sessionMatch && request.method === "GET") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
         const sessionId = sessionMatch[1]!;
