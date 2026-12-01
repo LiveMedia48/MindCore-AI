@@ -7,7 +7,7 @@ export class EventBus<TEvent> {
     return () => this.#handlers.delete(handler);
   }
   async publish(event: TEvent): Promise<void> {
-    const results = await Promise.allSettled([...this.#handlers].map((handler) => handler(event)));
+    const results = await Promise.allSettled([...this.#handlers].map((handler) => Promise.resolve().then(() => handler(event))));
     const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
     if (failures.length) throw new AggregateError(failures.map((failure) => failure.reason), "One or more event handlers failed");
   }
