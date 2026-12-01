@@ -144,7 +144,7 @@ export class HttpGateway {
       if (sessionMatch && request.method === "GET") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
         const sessionId = sessionMatch[1]!;
-        const messages = await this.#withSessionLock(sessionId, () => this.#options.sessionStore!.read(sessionId));
+        const messages = await this.#withSessionLock(sessionId, () => this.#options.sessionStore!.readRecent(sessionId));
         if (!messages.length) { send(response, 404, { error: { message: "Session not found" } }); return; }
         send(response, 200, { session_id: sessionId, messages });
         return;
@@ -179,7 +179,7 @@ export class HttpGateway {
       const sessionId = input.session_id ?? `gateway-${randomUUID()}`;
       await this.#withSessionLock(sessionId, async () => {
       const suppliedMessages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
-      const persisted = this.#options.sessionStore ? await this.#options.sessionStore.read(sessionId) : [];
+      const persisted = this.#options.sessionStore ? await this.#options.sessionStore.readRecent(sessionId) : [];
       const isSingleTurn = suppliedMessages.length === 1 && suppliedMessages[0]?.role === "user";
       const messages = isSingleTurn && persisted.length ? [...persisted, ...suppliedMessages] : suppliedMessages;
       const latestUser = [...suppliedMessages].reverse().find((message) => message.role === "user");
