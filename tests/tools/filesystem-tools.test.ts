@@ -43,6 +43,13 @@ describe("workspace filesystem tools", () => {
     await expect(readFile(join(root, "new.txt"), "utf8")).resolves.toBe("data");
   });
 
+  it("deletes only approved regular files inside the workspace", async () => {
+    const { root, registry } = await setup();
+    await writeFile(join(root, "remove.txt"), "remove me");
+    await expect(registry.execute("fs.delete_file", { path: "remove.txt" }, { sessionId: "fs-test" })).resolves.toContain("Deleted");
+    await expect(readFile(join(root, "remove.txt"), "utf8")).rejects.toThrow();
+  });
+
   it("blocks symlinks that point outside the workspace", async () => {
     const { root, registry } = await setup();
     const outside = join(root, "..", "mindcore-outside-test.txt");
