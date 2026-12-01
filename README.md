@@ -64,20 +64,22 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 
 ## 🚀 Quick Start
 
-**Requirements:** Node.js 22+ and pnpm 10+
+Follow these steps in order. Each step tells you what it does and what you should see.
+
+### Step 0 — Prerequisites
+
+Before you start, make sure you have:
+
+| Requirement | Check with | Expected output |
+|-------------|-----------|-----------------|
+| **Node.js 22+** | `node --version` | `v22.x.x` or higher |
+| **pnpm 10+** | `pnpm --version` | `10.x.x` or higher |
+| **An API key** | — | From OpenAI, or a local model endpoint (optional for local) |
+
+> 💡 Don't have pnpm? Install it: `npm install -g pnpm`
+
+### Step 1 — Get the code
 
 ```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Set your provider key (never commit this)
-export OPENAI_API_KEY=your-provider-key
-
-# 3. Build and test
-pnpm build
-pnpm test
-
-# 4. Run
-pnpm dev doctor    # health check
-pnpm dev chat      # interactive CLI
-pnpm dev gateway   # optional local HTTP API
+git clone https://github.com/LiveMedia48/MindCore-AI.git
+cd MindCore-AI
