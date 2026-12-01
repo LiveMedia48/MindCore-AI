@@ -88,7 +88,8 @@ async function channels(): Promise<void> {
       model: config.provider.model,
       messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
       maxTurns: config.runtime.maxTurns,
-      toolTimeoutMs: config.runtime.toolTimeoutMs
+      toolTimeoutMs: config.runtime.toolTimeoutMs,
+      ...(message.signal ? { signal: message.signal } : {})
     })) {
       if (event.type === "delta") reply += event.content;
       else finalMessage = [...event.result.messages].reverse().find((item) => item.role === "assistant" && !item.toolCalls?.length);
@@ -98,7 +99,7 @@ async function channels(): Promise<void> {
       if (finalMessage) await store.append(sessionId, finalMessage);
     }
   });
-  stdout.write("MindCore Telegram channel is polling for messages. Press Ctrl+C to stop.\\n");
+  stdout.write("MindCore Telegram channel is polling for messages. Press Ctrl+C to stop.\n");
   const shutdown = () => { void manager.stopAll().then(() => { process.exitCode = 0; }).catch((error: unknown) => { console.error(error); process.exitCode = 1; }); };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
@@ -167,8 +168,7 @@ async function automation(): Promise<void> {
           model: config.provider.model,
           messages: [{ role: "system", content: "You are MindCore AI. Complete this scheduled task accurately and concisely." }, ...history],
           maxTurns: config.runtime.maxTurns,
-          toolTimeoutMs: config.runtime.toolTimeoutMs,
-          ...(message.signal ? { signal: message.signal } : {})
+          toolTimeoutMs: config.runtime.toolTimeoutMs
         })) {
           if (event.type === "delta") reply += event.content;
           else finalMessage = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
