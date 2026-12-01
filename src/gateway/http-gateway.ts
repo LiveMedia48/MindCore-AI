@@ -1,0 +1,79 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { z } from "zod";
+import { AgentRuntime } from "../core/agent-runtime.js";
+import { ToolRegistry } from "../core/tool-registry.js";
+import type { ModelAdapter, AgentMessage } from "../core/types.js";
+
+const chatRequestSchema = z.object({
+  model: z.string().min(1).optional(),
+  messages: z.array(z.object({ role: z.enum(["system", "user", "assistant", "tool"]), content: z.string(), name: z.string().optional(), tool_call_id: z.string().optional() })).min(1).max(256),
+  max_turns: z.number().int().min(1).max(64).optional()
+});
+
+export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; }
+
+function send(response: ServerResponse, status: number, value: unknown): void {
+  const body = JSON.stringify(value);
+  response.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(body), "cache-control": "no-store" });
+  response.end(body);
+}
+
+async function readBody(request: IncomingMessage, maxBytes: number): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > maxBytes) throw new Error("Request body too large");
+    chunks.push(buffer);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw new Error("Request body must be valid JSON"); }
+}
+
+export class HttpGateway {
+  readonly #server: Server;
+  readonly #options: Required<Pick<HttpGatewayOptions, "host" | "port" | "maxBodyBytes" | "maxTurns">> & HttpGatewayOptions;
+  constructor(options: HttpGatewayOptions) {
+    const host = options.host ?? "127.0.0.1";
+    const loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
+    if (!loopback && (!options.allowRemote || !options.authToken)) throw new Error("Remote gateway binding requires allowRemote=true and an auth token");
+    this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12 };
+    this.#server = createServer((request, response) => { void this.#handle(request, response); });
+  }
+  async start(): Promise<AddressInfo> {
+    await new Promise<void>((resolveStart, reject) => {
+      this.#server.once("error", reject);
+      this.#server.listen(this.#options.port, this.#options.host, () => { this.#server.off("error", reject); resolveStart(); });
+    });
+    return this.#server.address() as AddressInfo;
+  }
+  async close(): Promise<void> {
+    if (!this.#server.listening) return;
+    await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
+  }
+  async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    try {
+      const url = new URL(request.url ?? "/", "http://localhost");
+      if (request.method === "GET" && url.pathname === "/health") { send(response, 200, { status: "ok", service: "MindCore AI" }); return; }
+      if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
+      if (this.#options.authToken) {
+        const authorization = request.headers.authorization ?? "";
+        if (authorization !== `Bearer ${this.#options.authToken}`) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
+      }
+      const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
+      const messages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
+      const runtime = new AgentRuntime(this.#options.adapter, this.#options.tools ?? new ToolRegistry());
+      const result = await runtime.run({ sessionId: `gateway-${randomUUID()}`, model: input.model ?? this.#options.model, messages, maxTurns: input.max_turns ?? this.#options.maxTurns });
+      const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
+      if (!reply) { send(response, 502, { error: { message: "Agent run produced no final assistant response" } }); return; }
+      send(response, 200, { id: `chatcmpl-${randomUUID()}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: input.model ?? this.#options.model, choices: [{ index: 0, message: { role: "assistant", content: reply.content }, finish_reason: "stop" }] });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const status = message === "Request body too large" ? 413 : error instanceof z.ZodError ? 400 : 400;
+      send(response, status, { error: { message } });
+    }
+  }
+}
