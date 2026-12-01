@@ -47,6 +47,17 @@ describe("AgentCoordinator", () => {
     expect(result.messages.some((message) => message.role === "tool" && message.content.includes("Verified research result"))).toBe(true);
     expect(result.messages.at(-1)?.content).toBe("Final answer based on specialist work");
   });
+  it("enforces a maximum nested handoff depth", async () => {
+    const coordinator = new AgentCoordinator();
+    coordinator.register({ id: "researcher", name: "Researcher", description: "Research tasks", model: "mock", systemPrompt: "Research", runtime: runtime("done") });
+    const handoff = coordinator.createHandoffTool({ allowedAgentIds: ["researcher"], maxDepth: 1 });
+    const tools = new ToolRegistry();
+    tools.register(handoff);
+    await expect(tools.execute("agents.handoff", { agentId: "researcher", task: "Nested work" }, {
+      sessionId: "root:handoff:1",
+      authorizeTool: async () => true
+    })).rejects.toThrow(/Maximum nested agent handoff depth/);
+  });
   it("reports unknown agents as task errors", async () => {
     const coordinator = new AgentCoordinator();
     const results = await coordinator.runParallel([{ agentId: "missing", task: "Do work", sessionId: "x" }]);
