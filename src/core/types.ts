@@ -28,9 +28,14 @@ export interface ModelResponse {
   finishReason: "stop" | "tool_calls" | "length" | "error";
 }
 
+export type ModelStreamEvent =
+  | { type: "delta"; content: string }
+  | { type: "done"; finishReason: ModelResponse["finishReason"]; toolCalls?: ToolCall[] };
+
 export interface ModelAdapter {
   readonly provider: string;
   complete(request: ModelRequest): Promise<ModelResponse>;
+  stream?(request: ModelRequest): AsyncIterable<ModelStreamEvent>;
 }
 
 export interface ToolContext {
