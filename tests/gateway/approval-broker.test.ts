@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { ApprovalBroker } from "../../src/gateway/approval-broker.js";
+import type { ToolDefinition } from "../../src/core/types.js";
+import { z } from "zod";
+
+const tool: ToolDefinition<unknown> = {
+  name: "file.write",
+  description: "Write a file in the approved workspace",
+  inputSchema: z.object({ path: z.string(), content: z.string() }),
+  execute: async () => "ok"
+};
+
+describe("ApprovalBroker", () => {
+  it("exposes pending tool details and resolves an explicit approval", async () => {
+    const broker = new ApprovalBroker(5_000);
+    const decision = broker.request(tool, { path: "notes.txt", content: "review me" }, "session-1");
+    const pending = broker.list();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({ sessionId: "session-1", toolName: "file.write", input: { path: "notes.txt", content: "review me" } });
+    expect(broker.decide(pending[0]!.id, true)).toBe(true);
+    await expect(decision).resolves.toBe(true);
+    expect(broker.list()).toEqual([]);
+    expect(broker.decide(pending[0]!.id, true)).toBe(false);
+  });
+
+  it("fails closed when the run is aborted or the broker closes", async () => {
+    const broker = new ApprovalBroker(5_000);
+    const controller = new AbortController();
+    const aborted = broker.request(tool, { path: "x", content: "y" }, "session-2", controller.signal);
+    controller.abort(new Error("client disconnected"));
+    await expect(aborted).resolves.toBe(false);
+    const pending = broker.request(tool, { path: "x", content: "y" }, "session-3");
+    broker.close();
+    await expect(pending).resolves.toBe(false);
+    expect(broker.list()).toEqual([]);
+  });
+
+  it("validates approval timeout bounds", () => {
+    expect(() => new ApprovalBroker(999)).toThrow(/between 1000 and 600000ms/);
+    expect(() => new ApprovalBroker(600_001)).toThrow(/between 1000 and 600000ms/);
+  });
+});
