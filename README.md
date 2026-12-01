@@ -224,7 +224,8 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 
 | Variable | Purpose | Default |
 |----------|---------|:-------:|
-| `MINDCORE_CONFIG` | Saved configuration file path | `./.mindcore/config.json` |\n| `MINDCORE_BASE_URL` | Provider endpoint (overrides saved profile) | — |
+| `MINDCORE_CONFIG` | Saved configuration file path | `./.mindcore/config.json` |
+| `MINDCORE_BASE_URL` | Provider endpoint (overrides saved profile) | — |
 | `MINDCORE_MODEL` | Model name | — |
 | `MINDCORE_API_KEY_ENV` | Env var holding the API key | `OPENAI_API_KEY` |
 | `MINDCORE_TOOL_TIMEOUT_MS` | Per-tool execution timeout | `30000` |
@@ -247,7 +248,9 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Reinstall dependencies | `pnpm install` |
 | Rebuild after code changes | `pnpm build` |
 | Run tests | `pnpm test` |
-| Configure MindCore interactively | `pnpm dev setup` |\n| Check local configuration | `pnpm dev doctor` |\n| Test provider connection | `pnpm dev doctor --provider` |
+| Configure MindCore interactively | `pnpm dev setup` |
+| Check local configuration | `pnpm dev doctor` |
+| Test provider connection | `pnpm dev doctor --provider` |
 | Chat in the terminal | `pnpm dev chat` |
 | Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
 | Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
@@ -327,6 +330,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - Bounded hierarchical agent delegation with approval-gated Researcher, Planner and Writer specialists (depth and handoff limits)
 - Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools (list/read/write/delete)
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
+- Provider retries transient network and HTTP failures up to two times with bounded backoff; permanent client errors are not retried
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
 - Local JSONL session persistence
 - Persistent user-controlled keyword memory and optional embedding-backed vector retrieval
