@@ -14,6 +14,11 @@ describe("cron expression parser", () => {
     expect(new Date(nextCronOccurrence("0 9 * * *", "Asia/Kolkata", localMorning)).toISOString()).toBe("2026-12-02T03:30:00.000Z");
   });
 
+  it("treats stepped calendar fields as restricted for day-of-month/day-of-week rules", () => {
+    const after = Date.parse("2026-12-02T08:00:00.000Z");
+    expect(new Date(nextCronOccurrence("0 9 */2 * 1", "UTC", after)).toISOString()).toBe("2026-12-03T09:00:00.000Z");
+  });
+
   it("rejects invalid fields, ranges, and timezones", () => {
     expect(() => parseCronExpression("* * * *")).toThrow(/five fields/);
     expect(() => parseCronExpression("61 * * * *")).toThrow(/out of range/);
