@@ -204,6 +204,7 @@ describe("HttpGateway", () => {
     expect(response.status).toBe(401);
     expect((await fetch(`http://127.0.0.1:${address.port}/v1/sessions`)).status).toBe(401);
     expect((await fetch(`http://127.0.0.1:${address.port}/v1/models`)).status).toBe(401);
+    expect((await fetch(`http://127.0.0.1:${address.port}/v1/approvals`)).status).toBe(401);
   });
   it("enforces the configured per-client request limit", async () => {
     const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter, rateLimitPerMinute: 1 }); gateways.push(gateway);
