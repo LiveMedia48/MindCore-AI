@@ -69,5 +69,7 @@ describe("AutomationScheduler", () => {
     await expect(scheduler.cancel("cancel-1")).resolves.toBe(true);
     await expect(scheduler.cancel("cancel-1")).resolves.toBe(false);
     await expect(scheduler.schedule({ id: "bad", runAt: Date.now(), intervalMs: 1, payload: null })).rejects.toThrow(/intervalMs/);
+    await expect(scheduler.schedule({ id: "bad-cron", runAt: Date.now(), cron: "* * * * *", intervalMs: 5000, payload: null })).rejects.toThrow(/cannot be used together/);
+    await expect(scheduler.schedule({ id: "bad-timezone", runAt: Date.now(), timezone: "UTC", payload: null })).rejects.toThrow(/requires a cron schedule/);
   });
 });
