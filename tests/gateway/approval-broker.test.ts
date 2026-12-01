@@ -35,6 +35,15 @@ describe("ApprovalBroker", () => {
     expect(broker.list()).toEqual([]);
   });
 
+  it("caps pending approvals to a bounded queue", async () => {
+    const broker = new ApprovalBroker(5_000);
+    const pending = Array.from({ length: 256 }, (_, index) => broker.request(tool, { path: String(index), content: "x" }, "session-cap"));
+    expect(broker.list()).toHaveLength(256);
+    await expect(broker.request(tool, { path: "overflow", content: "x" }, "session-cap")).resolves.toBe(false);
+    broker.close();
+    expect((await Promise.all(pending)).every((approved) => approved === false)).toBe(true);
+  });
+
   it("validates approval timeout bounds", () => {
     expect(() => new ApprovalBroker(999)).toThrow(/between 1000 and 600000ms/);
     expect(() => new ApprovalBroker(600_001)).toThrow(/between 1000 and 600000ms/);
