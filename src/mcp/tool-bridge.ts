@@ -3,6 +3,22 @@ import type { ToolContext } from "../core/types.js";
 import { ToolRegistry } from "../core/tool-registry.js";
 import { McpStdioClient, type McpToolDescription } from "./stdio-client.js";
 
+const supportedSchemaKeywords = new Set(["type", "enum", "properties", "required", "additionalProperties", "items", "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "pattern", "description", "title", "default", "$schema", "$id", "examples"]);
+
+function assertSupportedSchema(schema: Record<string, unknown>, path = "schema"): void {
+  for (const key of Object.keys(schema)) {
+    if (!supportedSchemaKeywords.has(key)) throw new Error(`${path} uses unsupported JSON Schema keyword: ${key}`);
+  }
+  if (schema.properties && typeof schema.properties === "object") {
+    for (const [key, value] of Object.entries(schema.properties as Record<string, unknown>)) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${path}.properties.${key} is invalid`);
+      assertSupportedSchema(value as Record<string, unknown>, `${path}.properties.${key}`);
+    }
+  }
+  if (schema.items && typeof schema.items === "object" && !Array.isArray(schema.items)) assertSupportedSchema(schema.items as Record<string, unknown>, `${path}.items`);
+  if (schema.additionalProperties && typeof schema.additionalProperties === "object") assertSupportedSchema(schema.additionalProperties as Record<string, unknown>, `${path}.additionalProperties`);
+}
+
 function validateSchema(schema: Record<string, unknown>, value: unknown, path = "input"): void {
   const type = schema.type;
   if (Array.isArray(schema.enum) && !schema.enum.some((item) => JSON.stringify(item) === JSON.stringify(value))) {
@@ -18,11 +34,14 @@ function validateSchema(schema: Record<string, unknown>, value: unknown, path = 
       const propertySchema = properties[key];
       if (propertySchema && typeof propertySchema === "object") validateSchema(propertySchema as Record<string, unknown>, item, `${path}.${key}`);
       else if (schema.additionalProperties === false) throw new Error(`${path}.${key} is not allowed`);
+      else if (schema.additionalProperties && typeof schema.additionalProperties === "object") validateSchema(schema.additionalProperties as Record<string, unknown>, item, `${path}.${key}`);
     }
     return;
   }
   if (type === "array") {
     if (!Array.isArray(value)) throw new Error(`${path} must be an array`);
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) throw new Error(`${path} has too few items`);
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) throw new Error(`${path} has too many items`);
     if (schema.items && typeof schema.items === "object") value.forEach((item, index) => validateSchema(schema.items as Record<string, unknown>, item, `${path}[${index}]`));
     return;
   }
@@ -37,6 +56,7 @@ function validateSchema(schema: Record<string, unknown>, value: unknown, path = 
   if (typeof value === "string") {
     if (typeof schema.minLength === "number" && value.length < schema.minLength) throw new Error(`${path} is too short`);
     if (typeof schema.maxLength === "number" && value.length > schema.maxLength) throw new Error(`${path} is too long`);
+    if (typeof schema.pattern === "string" && !new RegExp(schema.pattern).test(value)) throw new Error(`${path} does not match the required pattern`);
   }
   if (typeof value === "number") {
     if (typeof schema.minimum === "number" && value < schema.minimum) throw new Error(`${path} is below minimum`);
@@ -61,6 +81,7 @@ export async function registerMcpTools(serverId: string, client: McpStdioClient,
   const registered: string[] = [];
   try {
     for (const definition of definitions) {
+      assertSupportedSchema(definition.inputSchema, `MCP tool ${definition.name}`);
       const safeToolName = definition.name.replace(/[^a-zA-Z0-9_.-]/g, "_");
       const name = `mcp.${serverId}.${safeToolName}`;
       if (name.length > 64) throw new Error(`MCP tool name is too long: ${definition.name}`);
