@@ -48,7 +48,7 @@ export class McpStdioClient {
       stdio: ["pipe", "pipe", "pipe"]
     });
     this.#child = child;
-    this.#lines = createInterface({ input: child.stdout });
+    child.stderr.on("data", () => undefined);\n    this.#lines = createInterface({ input: child.stdout });
     this.#lines.on("line", (line) => this.#handleLine(line));
     child.on("error", (error) => this.#failPending(error));
     child.on("exit", (code, signal) => {
