@@ -24,7 +24,7 @@ pnpm dev doctor
 pnpm dev chat
 ```
 
-The CLI reads `MINDCORE_BASE_URL`, `MINDCORE_MODEL`, and the environment variable named by `MINDCORE_API_KEY_ENV` (default: `OPENAI_API_KEY`). Local OpenAI-compatible endpoints may omit an API key. `.env.example` is documentation only; no dotenv loader is bundled yet.
+The CLI reads `MINDCORE_BASE_URL`, `MINDCORE_MODEL`, and the environment variable named by `MINDCORE_API_KEY_ENV` (default: `OPENAI_API_KEY`). Local OpenAI-compatible endpoints may omit an API key. The optional HTTP gateway binds to loopback by default and exposes an OpenAI-compatible `/v1/chat/completions` endpoint. Remote binding requires explicit opt-in and a bearer token. `.env.example` is documentation only; no dotenv loader is bundled yet.
 
 ## Design principles
 - Self-hostable; no proprietary MindCore API or mandatory MindCore account.
