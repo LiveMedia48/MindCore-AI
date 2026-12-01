@@ -45,13 +45,18 @@ async function chat(sessionId: string): Promise<void> {
       const userMessage: AgentMessage = { role: "user", content: input };
       history.push(userMessage);
       await store.append(sessionId, userMessage);
-      const result = await runtime.run({
+      let reply: AgentMessage | undefined;
+      stdout.write("\\nmindcore> ");
+      for await (const event of runtime.stream({
         sessionId, model: config.provider.model,
         messages: [{ role: "system", content: "You are MindCore AI, a helpful assistant. Be accurate, concise, and clear." }, ...history],
         maxTurns: config.runtime.maxTurns
-      });
-      const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
-      if (reply) { stdout.write(`\nmindcore> ${reply.content}\n\n`); history.push(reply); await store.append(sessionId, reply); }
+      })) {
+        if (event.type === "delta") stdout.write(event.content);
+        else reply = [...event.result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
+      }
+      stdout.write("\\n\\n");
+      if (reply) { history.push(reply); await store.append(sessionId, reply); }
     }
   } finally { terminal.close(); }
 }
