@@ -1,11 +1,14 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { nextCronOccurrence, parseCronExpression } from "./cron.js";
 
 export interface ScheduledJob {
   id: string;
   runAt: number;
   intervalMs?: number;
+  cron?: string;
+  timezone?: string;
   payload: unknown;
   createdAt: number;
 }
@@ -30,6 +33,11 @@ export class FileScheduledJobStore {
         }
         if (job.intervalMs !== undefined && (!Number.isInteger(job.intervalMs) || job.intervalMs < 1000 || job.intervalMs > 31_536_000_000)) {
           throw new Error("Invalid scheduled interval");
+        }
+        if (job.cron !== undefined) {
+          if (typeof job.cron !== "string" || job.intervalMs !== undefined) throw new Error("Invalid cron schedule");
+          parseCronExpression(job.cron);
+          new Intl.DateTimeFormat("en-US", { timeZone: job.timezone ?? "UTC" });
         }
         return job as ScheduledJob;
       });
@@ -110,11 +118,16 @@ export class AutomationScheduler {
     if (input.intervalMs !== undefined && (!Number.isInteger(input.intervalMs) || input.intervalMs < 1000 || input.intervalMs > 31_536_000_000)) {
       throw new Error("intervalMs must be between 1000 and 31536000000");
     }
+    if (input.cron !== undefined) {
+      if (input.intervalMs !== undefined) throw new Error("cron and intervalMs cannot be used together");
+      parseCronExpression(input.cron);
+      new Intl.DateTimeFormat("en-US", { timeZone: input.timezone ?? "UTC" });
+    } else if (input.timezone !== undefined) throw new Error("timezone requires a cron schedule");
     try {
       if (JSON.stringify(input.payload) === undefined) throw new Error("undefined payload");
     } catch { throw new Error("Scheduled job payload must be JSON serializable"); }
     const jobs = await this.#store.list();
-    const job: ScheduledJob = { ...input, createdAt: input.createdAt ?? Date.now() };
+    const job: ScheduledJob = { ...input, ...(input.cron ? { timezone: input.timezone ?? "UTC" } : {}), createdAt: input.createdAt ?? Date.now() };
     const index = jobs.findIndex((item) => item.id === job.id);
     if (index >= 0) jobs[index] = job;
     else jobs.push(job);
@@ -143,8 +156,10 @@ export class AutomationScheduler {
           if (!this.#running || !this.#handler) break;
           try {
             await this.#handler(job);
-            if (job.intervalMs) {
-              await this.schedule({ ...job, runAt: now + job.intervalMs });
+            if (job.cron) {
+              await this.schedule({ ...job, runAt: nextCronOccurrence(job.cron, job.timezone ?? "UTC", Date.now()) });
+            } else if (job.intervalMs) {
+              await this.schedule({ ...job, runAt: Date.now() + job.intervalMs });
             } else {
               await this.cancel(job.id);
             }
