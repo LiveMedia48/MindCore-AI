@@ -284,7 +284,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
 - Local JSONL session persistence
-- Persistent user-controlled memory
+- Persistent user-controlled keyword memory and optional embedding-backed vector retrieval
 - Runtime configuration validation and event bus
 - Plugin lifecycle manager and Markdown skill discovery
 - Checkpointed workflow engine with human-approval gates
@@ -299,7 +299,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 
 - [ ] Recursive / hierarchical multi-agent workflows
 - [ ] Browser automation
-- [ ] Semantic / vector memory retrieval
+- [ ] Hybrid retrieval, automatic context injection, chunking and reranking
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
 - [ ] Scheduler web management, cron and timezone-aware jobs
 - [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
@@ -328,6 +328,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 | [Channels](docs/CHANNELS.md) | Messaging adapter design and Telegram setup |
 | [Automation](docs/AUTOMATION.md) | Persistent scheduler API and delivery semantics |
 | [MCP](docs/MCP.md) | MCP stdio client, tool bridge and security limits |
+| [Semantic Memory](docs/SEMANTIC_MEMORY.md) | Embedding setup, vector commands and retrieval limits |
 
 ---
 
