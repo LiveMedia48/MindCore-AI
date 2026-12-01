@@ -49,6 +49,13 @@ describe("HttpGateway", () => {
       expect(second.status).toBe(200);
       expect(seen[1]?.messages.map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question"]);
       expect((await store.read("persist-session")).map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question", "reply-2"]);
+      const base = `http://127.0.0.1:${address.port}`;
+      const listed = await fetch(`${base}/v1/sessions`);
+      expect(await listed.json()).toMatchObject({ total: 1, data: [{ id: "persist-session", message_count: 4 }] });
+      const detail = await fetch(`${base}/v1/sessions/persist-session`);
+      expect((await detail.json()).messages).toHaveLength(4);
+      expect((await fetch(`${base}/v1/sessions/persist-session`, { method: "DELETE" })).status).toBe(204);
+      expect(await store.read("persist-session")).toEqual([]);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
@@ -108,6 +115,8 @@ describe("HttpGateway", () => {
     const address = await gateway.start();
     const response = await fetch(`http://127.0.0.1:${address.port}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
     expect(response.status).toBe(401);
+    expect((await fetch(`http://127.0.0.1:${address.port}/v1/sessions`)).status).toBe(401);
+    expect((await fetch(`http://127.0.0.1:${address.port}/v1/models`)).status).toBe(401);
   });
   it("enforces the configured per-client request limit", async () => {
     const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter, rateLimitPerMinute: 1 }); gateways.push(gateway);
