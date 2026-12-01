@@ -41,11 +41,12 @@ export class FileVectorMemoryStore {
 
   async add(content: string, metadata?: Record<string, unknown>): Promise<VectorMemoryRecord> {
     if (!content.trim()) throw new Error("Memory content cannot be empty");
-    const embedding = await this.#embeddings.embed(content);
+    const normalizedContent = content.trim();
+    const embedding = await this.#embeddings.embed(normalizedContent);
     return this.#exclusive(async () => {
       const records = await this.#read();
       if (records.length && records[0]!.embedding.length !== embedding.length) throw new Error("Embedding dimension mismatch with existing memories");
-      const record: VectorMemoryRecord = { id: randomUUID(), content: content.trim(), embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
+      const record: VectorMemoryRecord = { id: randomUUID(), content: normalizedContent, embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
       records.push(record);
       await this.#save(records);
       return record;
