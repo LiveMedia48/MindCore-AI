@@ -259,7 +259,9 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Start Telegram bot | `pnpm dev channels` |
 | Manage scheduled jobs | `pnpm dev automation <add|list|cancel|run>` |
 
-For semantic memory, `pnpm dev memory vector-add --ttl-days 30 "remember this"` stores a chunk group with a 30-day TTL. `vector-forget <group-id>` removes all chunks in that group; `vector-purge-expired` physically removes expired records.\n\n### 🛠 Troubleshooting
+For semantic memory, `pnpm dev memory vector-add --ttl-days 30 "remember this"` stores a chunk group with a 30-day TTL. `vector-forget <group-id>` removes all chunks in that group; `vector-purge-expired` physically removes expired records.
+
+### 🛠 Troubleshooting
 
 | Error | Cause | Fix |
 |-------|-------|-----|
