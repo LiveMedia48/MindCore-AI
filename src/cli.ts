@@ -349,7 +349,8 @@ async function main(): Promise<void> {
     const config = loadConfig();
     const apiKey = process.env[config.provider.apiKeyEnv];
     const adapter = new OpenAICompatibleAdapter({ baseUrl: config.provider.baseUrl, ...(apiKey ? { apiKey } : {}), timeoutMs: config.provider.timeoutMs });
-    const gateway = new HttpGateway({ host: process.env.MINDCORE_GATEWAY_HOST ?? "127.0.0.1", port: Number(process.env.MINDCORE_GATEWAY_PORT ?? "3333"), model: config.provider.model, adapter, tools: new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })), ...(process.env.MINDCORE_GATEWAY_TOKEN ? { authToken: process.env.MINDCORE_GATEWAY_TOKEN } : {}), allowRemote: config.security.allowRemoteGateway, maxTurns: config.runtime.maxTurns, toolTimeoutMs: config.runtime.toolTimeoutMs });
+    const gatewaySessions = new FileSessionStore(join(config.dataDir, "sessions"));
+    const gateway = new HttpGateway({ host: process.env.MINDCORE_GATEWAY_HOST ?? "127.0.0.1", port: Number(process.env.MINDCORE_GATEWAY_PORT ?? "3333"), model: config.provider.model, adapter, sessionStore: gatewaySessions, tools: new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval })), ...(process.env.MINDCORE_GATEWAY_TOKEN ? { authToken: process.env.MINDCORE_GATEWAY_TOKEN } : {}), allowRemote: config.security.allowRemoteGateway, maxTurns: config.runtime.maxTurns, toolTimeoutMs: config.runtime.toolTimeoutMs });
     const address = await gateway.start();
     stdout.write(`MindCore Gateway listening on http://${address.address}:${address.port}\n`);
     process.on("SIGINT", () => { void gateway.close(); });
