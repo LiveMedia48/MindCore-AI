@@ -114,14 +114,14 @@ export class HttpGateway {
       if (sessionMatch && request.method === "GET") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
         const sessionId = sessionMatch[1]!;
-        const messages = await this.#options.sessionStore.read(sessionId);
+        const messages = await this.#withSessionLock(sessionId, () => this.#options.sessionStore!.read(sessionId));
         if (!messages.length) { send(response, 404, { error: { message: "Session not found" } }); return; }
         send(response, 200, { session_id: sessionId, messages });
         return;
       }
       if (sessionMatch && request.method === "DELETE") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
-        const deleted = await this.#options.sessionStore.delete(sessionMatch[1]!);
+        const deleted = await this.#withSessionLock(sessionMatch[1]!, () => this.#options.sessionStore!.delete(sessionMatch[1]!));
         if (!deleted) { send(response, 404, { error: { message: "Session not found" } }); return; }
         response.writeHead(204, { "cache-control": "no-store" });
         response.end();
