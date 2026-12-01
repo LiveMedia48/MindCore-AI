@@ -39,6 +39,22 @@ export class ToolRegistry {
       if (!(await context.authorizeTool(tool))) throw new Error(`Tool "${name}" was not approved`);
     }
     if (context.signal?.aborted) throw context.signal.reason ?? new Error("Tool execution aborted");
-    return tool.execute(parsed.data, context);
+    const timeoutMs = context.timeoutMs ?? 30_000;
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600_000) throw new Error("Tool timeout must be an integer between 1 and 600000ms");
+    const timeoutController = new AbortController();
+    const timeout = setTimeout(() => timeoutController.abort(new Error(`Tool "${name}" timed out after ${timeoutMs}ms`)), timeoutMs);
+    const signal = context.signal ? AbortSignal.any([context.signal, timeoutController.signal]) : timeoutController.signal;
+    let onAbort: (() => void) | undefined;
+    const aborted = new Promise<never>((_resolve, reject) => {
+      onAbort = () => reject(signal.reason ?? new Error("Tool execution aborted"));
+      if (signal.aborted) onAbort();
+      else signal.addEventListener("abort", onAbort, { once: true });
+    });
+    try {
+      return await Promise.race([tool.execute(parsed.data, { ...context, signal }), aborted]);
+    } finally {
+      clearTimeout(timeout);
+      if (onAbort) signal.removeEventListener("abort", onAbort);
+    }
   }
 }
