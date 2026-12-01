@@ -5,6 +5,7 @@ export interface ChannelInboundMessage {
   senderId: string;
   text: string;
   timestamp: number;
+  signal?: AbortSignal;
   metadata?: Record<string, unknown>;
 }
 
