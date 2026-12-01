@@ -16,6 +16,6 @@ export type AgentEvent =
   | { type: "tool_failed"; toolCallId: string; name: string; error: string }
   | { type: "run_finished"; sessionId: string; turns: number }
   | { type: "run_failed"; sessionId: string; error: string };
-export interface AgentRunOptions { sessionId: string; model: string; messages: AgentMessage[]; maxTurns?: number; toolTimeoutMs?: number; signal?: AbortSignal; authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>; onEvent?: (event: AgentEvent) => void | Promise<void>; }
+export interface AgentRunOptions { sessionId: string; model: string; messages: AgentMessage[]; maxTurns?: number; toolTimeoutMs?: number; signal?: AbortSignal; authorizeTool?: (tool: ToolDefinition<unknown>, input?: unknown, signal?: AbortSignal) => Promise<boolean>; onEvent?: (event: AgentEvent) => void | Promise<void>; }
 export interface AgentRunResult { messages: AgentMessage[]; turns: number; finishReason: ModelResponse["finishReason"]; }
 export type AgentStreamEvent = { type: "delta"; content: string } | { type: "done"; result: AgentRunResult };
