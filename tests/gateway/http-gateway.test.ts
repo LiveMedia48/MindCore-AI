@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { HttpGateway } from "../../src/gateway/http-gateway.js";
 import type { ModelAdapter, ModelRequest } from "../../src/core/types.js";
 import { FileSessionStore } from "../../src/storage/session-store.js";
+import { ToolRegistry } from "../../src/core/tool-registry.js";
+import { z } from "zod";
 
 const adapter: ModelAdapter = { provider: "test", complete: async (_request: ModelRequest) => ({ message: { role: "assistant", content: "Hello from MindCore" }, finishReason: "stop" }) };
 const gateways: HttpGateway[] = [];
@@ -117,6 +119,56 @@ describe("HttpGateway", () => {
     const response = await fetch(`http://127.0.0.1:${address.port}/v1/models`);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ object: "list", data: [{ id: "mindcore-test-model", owned_by: "mindcore" }] });
+  });
+  it("pauses sensitive tools for a gateway approval and resumes after approval", async () => {
+    const tools = new ToolRegistry();
+    let executed = false;
+    tools.register({
+      name: "approved.task",
+      description: "Perform a protected test operation",
+      requiresApproval: true,
+      inputSchema: z.object({ value: z.string() }),
+      execute: async ({ value }) => { executed = true; return "executed " + value; }
+    });
+    let calls = 0;
+    const approvalAdapter: ModelAdapter = {
+      provider: "approval-test",
+      complete: async () => {
+        calls += 1;
+        if (calls === 1) return {
+          message: { role: "assistant", content: "", toolCalls: [{ id: "call-1", name: "approved.task", arguments: { value: "42" } }] },
+          finishReason: "tool_calls"
+        };
+        return { message: { role: "assistant", content: "Protected operation complete" }, finishReason: "stop" };
+      }
+    };
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter: approvalAdapter, tools });
+    gateways.push(gateway);
+    const address = await gateway.start();
+    const base = `http://127.0.0.1:${address.port}`;
+    const chatPromise = fetch(`${base}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Run protected operation" }] })
+    });
+    let approval: { id: string; toolName: string; input: unknown } | undefined;
+    for (let attempt = 0; attempt < 50 && !approval; attempt += 1) {
+      const response = await fetch(`${base}/v1/approvals`);
+      const body = await response.json() as { data: Array<{ id: string; toolName: string; input: unknown }> };
+      approval = body.data[0];
+      if (!approval) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(approval).toMatchObject({ toolName: "approved.task", input: { value: "42" } });
+    const decision = await fetch(`${base}/v1/approvals/${approval!.id}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ approved: true })
+    });
+    expect(decision.status).toBe(200);
+    const response = await chatPromise;
+    expect(response.status).toBe(200);
+    expect((await response.json()).choices[0].message.content).toBe("Protected operation complete");
+    expect(executed).toBe(true);
   });
   it("serves OpenAI-compatible SSE streaming responses", async () => {
     const streamingAdapter: ModelAdapter = {
