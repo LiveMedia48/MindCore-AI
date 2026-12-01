@@ -1,6 +1,9 @@
 import type { ToolDefinition, ToolContext } from "./types.js";
+import { ToolPolicy } from "./tool-policy.js";
 
 export class ToolRegistry {
+  constructor(private readonly policy = new ToolPolicy()) {}
+
   readonly #tools = new Map<string, ToolDefinition<unknown>>();
 
   register<TInput>(tool: ToolDefinition<TInput>): void {
@@ -20,6 +23,8 @@ export class ToolRegistry {
   async execute(name: string, input: unknown, context: ToolContext): Promise<string> {
     const tool = this.#tools.get(name);
     if (!tool) throw new Error(`Unknown tool: ${name}`);
+    const decision = this.policy.evaluate(tool);
+    if (!decision.allowed) throw new Error(`Tool "${name}" denied: ${decision.reason ?? "policy denied"}`);
     const parsed = tool.inputSchema.safeParse(input);
     if (!parsed.success) {
       throw new Error(`Invalid input for tool "${name}": ${parsed.error.message}`);
@@ -27,7 +32,7 @@ export class ToolRegistry {
     if (context.signal?.aborted) {
       throw context.signal.reason ?? new Error("Tool execution aborted");
     }
-    if (tool.requiresApproval) {
+    if (decision.requiresApproval) {
       if (!context.authorizeTool) throw new Error(`Tool "${name}" requires explicit approval`);
       if (!(await context.authorizeTool(tool))) throw new Error(`Tool "${name}" was not approved`);
     }
