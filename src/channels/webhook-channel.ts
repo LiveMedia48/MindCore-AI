@@ -140,7 +140,7 @@ export class WebhookChannel implements ChannelAdapter {
       const parsed = webhookMessageSchema.safeParse(parsedBody);
       if (!parsed.success) { sendJson(response, 400, { error: { message: "Invalid webhook message", details: parsed.error.issues } }); return; }
       const message = parsed.data;
-      if (Math.abs(timestamp - message.timestamp) > 300) { sendJson(response, 401, { error: { message: "Body timestamp does not match signed timestamp" } }); return; }
+      if (timestamp !== message.timestamp) { sendJson(response, 401, { error: { message: "Body timestamp does not match signed timestamp" } }); return; }
       if (!this.#allowedUserIds.has(message.userId)) { sendJson(response, 403, { error: { message: "Webhook sender is not allowed" } }); return; }
       const now = Date.now();
       for (const [id, expiry] of this.#seen) if (expiry <= now) this.#seen.delete(id);
