@@ -6,7 +6,7 @@ MindCore AI is designed to combine a capable agent runtime, durable memory, mult
 
 ## Current status
 
-**Early alpha — foundation implementation in progress.** The repository currently includes a model-neutral agent loop, a schema-validated tool registry, an OpenAI-compatible provider adapter, local JSONL session persistence, persistent user-controlled memory, runtime configuration validation, an event bus, tool allowlist/denylist policies, approval gates for sensitive tools, a plugin lifecycle manager, Markdown skill discovery, and interactive CLI chat, doctor, and memory commands.
+**Early alpha — foundation implementation in progress.** The repository currently includes a model-neutral agent loop, a schema-validated tool registry, an OpenAI-compatible provider adapter, local JSONL session persistence, persistent user-controlled memory, runtime configuration validation, an event bus, tool allowlist/denylist policies, approval gates for sensitive tools, a plugin lifecycle manager, Markdown skill discovery, a checkpointed workflow engine with human-approval gates, and interactive CLI chat, doctor, and memory commands.
 
 These are foundation components, not a claim that the full target platform is complete. Gateway, browser automation, multi-agent orchestration, semantic/vector memory retrieval, channels, MCP, voice, and companion clients remain planned work.
 
