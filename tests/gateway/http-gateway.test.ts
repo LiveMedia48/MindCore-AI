@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HttpGateway } from "../../src/gateway/http-gateway.js";
@@ -49,6 +49,21 @@ describe("HttpGateway", () => {
       expect(second.status).toBe(200);
       expect(seen[1]?.messages.map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question"]);
       expect((await store.read("persist-session")).map((message) => message.content)).toEqual(["first question", "reply-1", "follow-up question", "reply-2"]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+  it("rejects session files that are symbolic links", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "mindcore-session-symlink-"));
+    const target = join(directory, "outside.txt");
+    const link = join(directory, "linked.jsonl");
+    const store = new FileSessionStore(directory);
+    try {
+      await writeFile(target, "protected");
+      try { await symlink(target, link); } catch { return; }
+      await expect(store.read("linked")).rejects.toThrow();
+      await expect(store.append("linked", { role: "user", content: "should not write" })).rejects.toThrow();
+      expect(await (await import("node:fs/promises")).readFile(target, "utf8")).toBe("protected");
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
