@@ -349,7 +349,8 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - [ ] Recursive / hierarchical multi-agent workflows
 - [ ] Browser automation
 - [x] Initial reciprocal-rank + similarity hybrid retrieval
-- [ ] Chunking, reranking, retention and index compaction
+- [x] Overlap-aware character chunking for long semantic memories
+- [ ] Reranking, retention and index compaction
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
 - [ ] Scheduler web management, cron and timezone-aware jobs
 - [ ] MCP configuration/management, remote transports, resources/prompts and full JSON Schema compatibility
