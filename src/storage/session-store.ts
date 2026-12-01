@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { appendFile, mkdir, open, readFile } from "node:fs/promises";
+import { mkdir, open, type FileHandle } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { AgentMessage } from "../core/types.js";
 
@@ -25,7 +25,7 @@ export class FileSessionStore {
   }
   async read(sessionId: string): Promise<AgentMessage[]> {
     const path = this.#file(sessionId);
-    let handle;
+    let handle: FileHandle | undefined;
     try {
       handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
       const content = await handle.readFile("utf8");
