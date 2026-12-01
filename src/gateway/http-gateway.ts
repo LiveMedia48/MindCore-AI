@@ -12,7 +12,7 @@ const chatRequestSchema = z.object({
   max_turns: z.number().int().min(1).max(64).optional()
 });
 
-export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; }
+export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; rateLimitPerMinute?: number; }
 
 function send(response: ServerResponse, status: number, value: unknown): void {
   const body = JSON.stringify(value);
@@ -35,12 +35,13 @@ async function readBody(request: IncomingMessage, maxBytes: number): Promise<unk
 
 export class HttpGateway {
   readonly #server: Server;
-  readonly #options: Required<Pick<HttpGatewayOptions, "host" | "port" | "maxBodyBytes" | "maxTurns">> & HttpGatewayOptions;
+  readonly #rateBuckets = new Map<string, { windowStart: number; count: number }>();
+  readonly #options: Required<Pick<HttpGatewayOptions, "host" | "port" | "maxBodyBytes" | "maxTurns" | "rateLimitPerMinute">> & HttpGatewayOptions;
   constructor(options: HttpGatewayOptions) {
     const host = options.host ?? "127.0.0.1";
     const loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
     if (!loopback && (!options.allowRemote || !options.authToken)) throw new Error("Remote gateway binding requires allowRemote=true and an auth token");
-    this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12 };
+    this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12, rateLimitPerMinute: options.rateLimitPerMinute ?? 60 };
     this.#server = createServer((request, response) => { void this.#handle(request, response); });
     this.#server.requestTimeout = 30_000;
     this.#server.headersTimeout = 15_000;
@@ -62,6 +63,12 @@ export class HttpGateway {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (request.method === "GET" && url.pathname === "/health") { send(response, 200, { status: "ok", service: "MindCore AI" }); return; }
       if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") { send(response, 404, { error: { message: "Not found" } }); return; }
+      const clientKey = request.socket.remoteAddress ?? "unknown";
+      const now = Date.now();
+      const bucket = this.#rateBuckets.get(clientKey);
+      if (!bucket || now - bucket.windowStart >= 60_000) this.#rateBuckets.set(clientKey, { windowStart: now, count: 1 });
+      else if (bucket.count >= this.#options.rateLimitPerMinute) { send(response, 429, { error: { message: "Rate limit exceeded" } }); return; }
+      else bucket.count += 1;
       if (this.#options.authToken) {
         const authorization = request.headers.authorization ?? "";
         const supplied = authorization.startsWith("Bearer ") ? Buffer.from(authorization.slice(7)) : Buffer.alloc(0);
