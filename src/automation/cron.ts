@@ -1,7 +1,7 @@
 type CronField = { values: Set<number>; wildcard: boolean };
 
 function parseField(source: string, min: number, max: number, sunday = false): CronField {
-  const wildcard = source === "*" || source.startsWith("*/");
+  const wildcard = source.split(",").some((part) => part === "*" || part === "*/1");
   const values = new Set<number>();
   for (const part of source.split(",")) {
     if (!part) throw new Error("Invalid empty cron list item");
