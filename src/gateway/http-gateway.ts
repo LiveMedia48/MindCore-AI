@@ -64,10 +64,10 @@ export class HttpGateway {
     return this.#server.address() as AddressInfo;
   }
   async close(): Promise<void> {
+    this.#approvalBroker.close();
     if (this.#server.listening) {
       await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
     }
-    this.#approvalBroker.close();
   }
   #authorized(request: IncomingMessage): boolean {
     if (!this.#options.authToken) return true;
