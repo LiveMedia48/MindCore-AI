@@ -87,10 +87,20 @@ async function chat(sessionId: string): Promise<void> {
   const workspaceRoot = process.env.MINDCORE_WORKSPACE ?? process.cwd();
   for (const tool of await createFileSystemTools({ workspaceRoot })) tools.register(tool);
   const coordinator = new AgentCoordinator();
-  coordinator.register({ id: "researcher", name: "Researcher", description: "Analyze information, compare evidence, and identify uncertainties.", model: config.provider.model, systemPrompt: "You are MindCore's research specialist. Analyze carefully, separate facts from assumptions, and return concise evidence-based findings.", runtime: new AgentRuntime(adapter, new ToolRegistry()) });
-  coordinator.register({ id: "planner", name: "Planner", description: "Break complex goals into safe, ordered implementation plans.", model: config.provider.model, systemPrompt: "You are MindCore's planning specialist. Produce actionable steps, dependencies, risks, and validation criteria.", runtime: new AgentRuntime(adapter, new ToolRegistry()) });
-  coordinator.register({ id: "writer", name: "Writer", description: "Synthesize information into clear user-facing output.", model: config.provider.model, systemPrompt: "You are MindCore's writing specialist. Produce accurate, structured, concise output based only on the supplied task context.", runtime: new AgentRuntime(adapter, new ToolRegistry()) });
-  tools.register(coordinator.createHandoffTool({ allowedAgentIds: ["researcher", "planner", "writer"], maxHandoffs: 3, requiresApproval: true }));
+  const specialistRegistries: ToolRegistry[] = [];
+  const specialists = [
+    { id: "researcher", name: "Researcher", description: "Analyze information, compare evidence, and identify uncertainties.", systemPrompt: "You are MindCore's research specialist. Analyze carefully, separate facts from assumptions, and return concise evidence-based findings." },
+    { id: "planner", name: "Planner", description: "Break complex goals into safe, ordered implementation plans.", systemPrompt: "You are MindCore's planning specialist. Produce actionable steps, dependencies, risks, and validation criteria." },
+    { id: "writer", name: "Writer", description: "Synthesize information into clear user-facing output.", systemPrompt: "You are MindCore's writing specialist. Produce accurate, structured, concise output based only on the supplied task context." }
+  ];
+  for (const specialist of specialists) {
+    const specialistTools = new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval }));
+    specialistRegistries.push(specialistTools);
+    coordinator.register({ ...specialist, model: config.provider.model, runtime: new AgentRuntime(adapter, specialistTools) });
+  }
+  const handoffTool = coordinator.createHandoffTool({ allowedAgentIds: specialists.map((agent) => agent.id), maxHandoffs: 3, maxDepth: 2, requiresApproval: true });
+  tools.register(handoffTool);
+  for (const specialistTools of specialistRegistries) specialistTools.register(handoffTool);
   const closeMcp = await connectMcpTools(tools);
   const runtime = new AgentRuntime(adapter, tools);
   const history = await store.read(sessionId);
