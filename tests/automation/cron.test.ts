@@ -14,6 +14,11 @@ describe("cron expression parser", () => {
     expect(new Date(nextCronOccurrence("0 9 * * *", "Asia/Kolkata", localMorning)).toISOString()).toBe("2026-12-02T03:30:00.000Z");
   });
 
+  it("finds leap-day schedules beyond a one-year search window", () => {
+    const after = Date.parse("2026-03-01T00:00:00.000Z");
+    expect(new Date(nextCronOccurrence("0 0 29 2 *", "UTC", after)).toISOString()).toBe("2028-02-29T00:00:00.000Z");
+  });
+
   it("treats stepped calendar fields as restricted for day-of-month/day-of-week rules", () => {
     const after = Date.parse("2026-12-02T08:00:00.000Z");
     expect(new Date(nextCronOccurrence("0 9 */2 * 1", "UTC", after)).toISOString()).toBe("2026-12-03T09:00:00.000Z");
