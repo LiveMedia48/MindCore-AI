@@ -13,6 +13,7 @@ export interface PendingApproval {
 interface ApprovalEntry extends PendingApproval {
   resolve: (approved: boolean) => void;
   timer: ReturnType<typeof setTimeout>;
+  onAbort?: () => void;
 }
 
 export class ApprovalBroker {
@@ -26,7 +27,7 @@ export class ApprovalBroker {
     this.#timeoutMs = timeoutMs;
   }
 
-  request(tool: ToolDefinition<unknown>, input: unknown, sessionId: string): Promise<boolean> {
+  request(tool: ToolDefinition<unknown>, input: unknown, sessionId: string, signal?: AbortSignal): Promise<boolean> {
     const id = randomUUID();
     const approval: PendingApproval = {
       id,
@@ -37,16 +38,17 @@ export class ApprovalBroker {
       createdAt: new Date().toISOString()
     };
     return new Promise<boolean>((resolveApproval) => {
-      const timer = setTimeout(() => {
-        this.#pending.delete(id);
-        resolveApproval(false);
-      }, this.#timeoutMs);
-      this.#pending.set(id, { ...approval, resolve: resolveApproval, timer });
+      if (signal?.aborted) { resolveApproval(false); return; }
+      const timer = setTimeout(() => { this.decide(id, false); }, this.#timeoutMs);
+      const onAbort = () => { this.decide(id, false); };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.#pending.set(id, { ...approval, resolve: resolveApproval, timer, ...(signal ? { onAbort } : {}) });
+      if (signal?.aborted) onAbort();
     });
   }
 
   list(): PendingApproval[] {
-    return [...this.#pending.values()].map(({ resolve: _resolve, timer: _timer, ...approval }) => approval);
+    return [...this.#pending.values()].map(({ resolve: _resolve, timer: _timer, onAbort: _onAbort, ...approval }) => approval);
   }
 
   decide(id: string, approved: boolean): boolean {
@@ -54,6 +56,7 @@ export class ApprovalBroker {
     if (!entry) return false;
     clearTimeout(entry.timer);
     this.#pending.delete(id);
+    if (entry.onAbort) { /* listener is detached by the signal when its one-shot abort fires */ }
     entry.resolve(approved);
     return true;
   }
