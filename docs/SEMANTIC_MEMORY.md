@@ -1,0 +1,32 @@
+# Semantic Memory
+
+MindCore supports an optional embedding-backed vector memory store.
+
+## Configuration
+
+Set an embedding model supported by the same OpenAI-compatible endpoint:
+
+```bash
+export MINDCORE_EMBEDDING_MODEL=text-embedding-3-small
+```
+
+The provider API key is read from the configured `MINDCORE_API_KEY_ENV` variable. Local OpenAI-compatible embedding endpoints can omit a key if their server does not require one.
+
+## Commands
+
+```bash
+pnpm dev memory vector-add "The project uses a Telegram bot with sender allowlisting."
+pnpm dev memory vector-search "How is Telegram access protected?"
+pnpm dev memory vector-list
+pnpm dev memory vector-forget <record-id>
+```
+
+Vector records are stored separately under `.mindcore/vector-memory/records.json`. Existing keyword memory commands remain unchanged.
+
+## Retrieval behavior and limits
+
+- The store embeds each memory and query, then ranks records using cosine similarity.
+- Top-K and minimum-score filters are supported by the library API.
+- Embedding dimensions must remain consistent for a store. Use the same embedding model for writes and queries.
+- This is vector retrieval only; hybrid keyword/vector ranking, chunking, reranking, automatic context injection, retention policies, and index compaction are not yet implemented.
+- The selected embedding provider receives memory and query text. Do not store secrets or sensitive personal data in memory.
