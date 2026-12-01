@@ -44,6 +44,13 @@ describe("ApprovalBroker", () => {
     expect((await Promise.all(pending)).every((approved) => approved === false)).toBe(true);
   });
 
+  it("denies expired approvals", async () => {
+    const broker = new ApprovalBroker(1_000);
+    const decision = broker.request(tool, { path: "expired.txt", content: "x" }, "session-expired");
+    await expect(decision).resolves.toBe(false);
+    expect(broker.list()).toEqual([]);
+  });
+
   it("validates approval timeout bounds", () => {
     expect(() => new ApprovalBroker(999)).toThrow(/between 1000 and 600000ms/);
     expect(() => new ApprovalBroker(600_001)).toThrow(/between 1000 and 600000ms/);
