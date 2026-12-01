@@ -11,6 +11,7 @@ export interface TelegramChannelOptions {
   apiBaseUrl?: string;
   pollTimeoutSeconds?: number;
   requestTimeoutMs?: number;
+  allowedUserIds?: string[];
   fetch?: typeof fetch;
 }
 
@@ -21,6 +22,7 @@ export class TelegramChannel implements ChannelAdapter {
   readonly #requestTimeoutMs: number;
   readonly #fetch: typeof fetch;
   readonly #token: string;
+  readonly #allowedUserIds: Set<string>;
   #controller: AbortController | undefined;
   #loop: Promise<void> | undefined;
   #running = false;
@@ -29,6 +31,8 @@ export class TelegramChannel implements ChannelAdapter {
   constructor(options: TelegramChannelOptions) {
     if (!options.token.trim() || options.token.length > 512) throw new Error("A valid Telegram bot token is required");
     this.#token = options.token;
+    this.#allowedUserIds = new Set(options.allowedUserIds ?? []);
+    if ([...this.#allowedUserIds].some((id) => !/^\\d+$/.test(id))) throw new Error("allowedUserIds must contain numeric Telegram user IDs");
     this.#baseUrl = (options.apiBaseUrl ?? "https://api.telegram.org").replace(/\/$/, "");
     const parsed = new URL(this.#baseUrl);
     if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
@@ -88,7 +92,7 @@ export class TelegramChannel implements ChannelAdapter {
         for (const update of updates) {
           if (signal.aborted) break;
           const message = update.message;
-          if (message?.text && message.from) {
+          if (message?.text && message.from && this.#allowedUserIds.has(String(message.from.id))) {
             const inbound: ChannelInboundMessage = {
               channelId: this.id,
               channelMessageId: String(message.message_id),
