@@ -57,7 +57,7 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Tool registry & policies | ✅ |
 | Local HTTP gateway | ✅ |
 | Multi-agent orchestration | 🟡 Bounded |
-| Channels (WhatsApp, Slack, …) | ⏳ Planned |
+| Telegram polling channel | 🟡 Initial adapter |
 | Vector memory & voice | ⏳ Planned |
 
 ---
@@ -229,7 +229,7 @@ That's it. MindCore AI is running on your machine. 🎉
 
 ---
 
-## ✅ What Works Today
+### 🔟 (Optional) Start the Telegram channel\n\nCreate a Telegram bot with BotFather, then set its token in your local environment:\n\n```bash\nexport MINDCORE_TELEGRAM_BOT_TOKEN=your-telegram-bot-token\npnpm dev channels\n```\n\nMindCore polls Telegram updates, routes incoming text messages into separate chat sessions, and sends the model response back to the same conversation. Keep the token private.\n\n---\n\n## ✅ What Works Today
 
 - Model-neutral agent loop with token streaming
 - Bounded multi-agent task delegation with approval-gated handoffs
@@ -241,7 +241,7 @@ That's it. MindCore AI is running on your machine. 🎉
 - Runtime configuration validation and event bus
 - Plugin lifecycle manager and Markdown skill discovery
 - Checkpointed workflow engine with human-approval gates
-- Interactive CLI: `chat`, `doctor`, `memory`
+- Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`\n- Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
 
 ---
 
@@ -250,7 +250,7 @@ That's it. MindCore AI is running on your machine. 🎉
 - [ ] Recursive / hierarchical multi-agent workflows
 - [ ] Browser automation
 - [ ] Semantic / vector memory retrieval
-- [ ] Channels (WhatsApp, Telegram, Discord, Slack, Signal, …)
+- [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
 - [ ] MCP support
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
