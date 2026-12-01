@@ -6,6 +6,7 @@ import { AgentRuntime } from "../core/agent-runtime.js";
 import { ToolRegistry } from "../core/tool-registry.js";
 import type { ModelAdapter, AgentMessage } from "../core/types.js";
 import type { FileSessionStore } from "../storage/session-store.js";
+import { CONTROL_UI_HTML } from "./control-ui.js";
 
 const chatRequestSchema = z.object({
   model: z.string().min(1).optional(),
@@ -76,6 +77,18 @@ export class HttpGateway {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (request.method === "GET" && url.pathname === "/health") { send(response, 200, { status: "ok", service: "MindCore AI" }); return; }
+      if (request.method === "GET" && url.pathname === "/") {
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": Buffer.byteLength(CONTROL_UI_HTML),
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        });
+        response.end(CONTROL_UI_HTML);
+        return;
+      }
       if (!this.#authorized(request)) { send(response, 401, { error: { message: "Unauthorized" } }); return; }
       if (request.method === "GET" && url.pathname === "/v1/sessions") {
         if (!this.#options.sessionStore) { send(response, 503, { error: { message: "Persistent sessions are not configured" } }); return; }
