@@ -32,7 +32,7 @@ export class AgentCoordinator {
     for (const id of allowed) if (!this.#agents.has(id)) throw new Error(`Unknown allowed handoff agent: ${id}`);
     const maxHandoffs = options.maxHandoffs ?? 3;
     if (!Number.isInteger(maxHandoffs) || maxHandoffs < 1 || maxHandoffs > 16) throw new Error("maxHandoffs must be between 1 and 16");
-    let handoffCount = 0;
+    const handoffCounts = new Map<string, number>();
     return {
       name: "agents.handoff",
       description: "Delegate a bounded task to one approved specialist agent and return its result to the supervising agent.",
@@ -40,9 +40,14 @@ export class AgentCoordinator {
       inputSchema: handoffInputSchema,
       execute: async ({ agentId, task }, context: ToolContext) => {
         if (!allowed.has(agentId)) throw new Error(`Agent is not allowed for handoff: ${agentId}`);
+        const handoffCount = handoffCounts.get(context.sessionId) ?? 0;
         if (handoffCount >= maxHandoffs) throw new Error("Handoff limit reached for this supervisor run");
-        handoffCount += 1;
-        const sessionId = `${context.sessionId}:handoff:${handoffCount}`;
+        if (handoffCounts.size >= 10_000 && !handoffCounts.has(context.sessionId)) {
+          const oldestSession = handoffCounts.keys().next().value;
+          if (oldestSession) handoffCounts.delete(oldestSession);
+        }
+        handoffCounts.set(context.sessionId, handoffCount + 1);
+        const sessionId = `${context.sessionId}:handoff:${handoffCount + 1}`;
         const result = await this.runTask({ agentId, task, sessionId }, context.signal);
         const reply = [...result.messages].reverse().find((message) => message.role === "assistant" && !message.toolCalls?.length);
         if (!reply) throw new Error(`Agent ${agentId} returned no final assistant response`);
