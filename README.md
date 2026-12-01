@@ -65,7 +65,7 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Bounded multi-agent delegation & specialist handoffs | 🟡 Initial |
 | Telegram polling channel | 🟡 Initial adapter |
 | Persistent scheduled automation | 🟡 CLI + library |
-| Self-hosted web control UI & gateway session management | 🟡 Initial |
+| Self-hosted web control UI, session & tool approvals | 🟡 Initial |
 | Browser automation, voice/video & device nodes | ⏳ Planned
 ---
 
