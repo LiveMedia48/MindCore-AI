@@ -42,6 +42,9 @@ export class HttpGateway {
     if (!loopback && (!options.allowRemote || !options.authToken)) throw new Error("Remote gateway binding requires allowRemote=true and an auth token");
     this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12 };
     this.#server = createServer((request, response) => { void this.#handle(request, response); });
+    this.#server.requestTimeout = 30_000;
+    this.#server.headersTimeout = 15_000;
+    this.#server.keepAliveTimeout = 5_000;
   }
   async start(): Promise<AddressInfo> {
     await new Promise<void>((resolveStart, reject) => {
