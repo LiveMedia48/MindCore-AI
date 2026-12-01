@@ -73,6 +73,19 @@ export class HttpGateway {
     const expected = Buffer.from(this.#options.authToken);
     return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
+  #sessionLocks = new Map<string, Promise<void>>();
+  async #withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
+    const previous = this.#sessionLocks.get(sessionId) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolveLock) => { release = resolveLock; });
+    this.#sessionLocks.set(sessionId, current);
+    await previous;
+    try { return await operation(); }
+    finally {
+      release();
+      if (this.#sessionLocks.get(sessionId) === current) this.#sessionLocks.delete(sessionId);
+    }
+  }
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
@@ -128,6 +141,7 @@ export class HttpGateway {
       const input = chatRequestSchema.parse(await readBody(request, this.#options.maxBodyBytes));
       const model = input.model ?? this.#options.model;
       const sessionId = input.session_id ?? `gateway-${randomUUID()}`;
+      await this.#withSessionLock(sessionId, async () => {
       const suppliedMessages: AgentMessage[] = input.messages.map((message) => ({ role: message.role, content: message.content, ...(message.name ? { name: message.name } : {}), ...(message.tool_call_id ? { toolCallId: message.tool_call_id } : {}) }));
       const persisted = this.#options.sessionStore ? await this.#options.sessionStore.read(sessionId) : [];
       const isSingleTurn = suppliedMessages.length === 1 && suppliedMessages[0]?.role === "user";
@@ -172,6 +186,7 @@ export class HttpGateway {
       if (!reply) { send(response, 502, { error: { message: "Agent run produced no final assistant response" } }); return; }
       await persistTurn(reply);
       send(response, 200, { id: `chatcmpl-${randomUUID()}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model, session_id: sessionId, choices: [{ index: 0, message: { role: "assistant", content: reply.content }, finish_reason: result.finishReason === "length" ? "length" : "stop" }] }, { "x-mindcore-session-id": sessionId });
+      });
     } catch (error) {
       if (response.headersSent) { if (!response.destroyed) response.end(); return; }
       const message = error instanceof Error ? error.message : String(error);
