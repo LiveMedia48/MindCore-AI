@@ -58,7 +58,7 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Local HTTP gateway | ✅ |
 | Multi-agent orchestration | 🟡 Bounded |
 | Telegram messaging | 🟡 Initial adapter |
-| Persistent scheduled jobs | 🟡 Library API |
+| Persistent scheduled jobs | 🟡 CLI + library |
 | Telegram polling channel | 🟡 Initial adapter |
 | Vector memory & voice | ⏳ Planned |
 
@@ -286,7 +286,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - [ ] Browser automation
 - [ ] Semantic / vector memory retrieval
 - [ ] Additional channels (WhatsApp, Discord, Slack, Signal, …)
-- [ ] Scheduler CLI/web management, cron and timezone-aware jobs
+- [ ] Scheduler web management, cron and timezone-aware jobs
 - [ ] MCP support
 - [ ] Voice and multimodal input
 - [ ] Companion clients (Windows, Linux, macOS, Android, iOS)
