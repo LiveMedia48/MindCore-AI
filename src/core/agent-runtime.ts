@@ -97,6 +97,7 @@ export class AgentRuntime {
         const result = await this.tools.execute(call.name, call.arguments, {
           sessionId: options.sessionId,
           ...(options.signal ? { signal: options.signal } : {}),
+          ...(options.toolTimeoutMs ? { timeoutMs: options.toolTimeoutMs } : {}),
           ...(options.authorizeTool ? { authorizeTool: options.authorizeTool } : {})
         });
         messages.push({ role: "tool", name: call.name, toolCallId: call.id, content: result });
