@@ -3,7 +3,7 @@ import { AgentRuntime } from "./agent-runtime.js";
 import type { AgentMessage, AgentRunResult, ToolContext, ToolDefinition } from "./types.js";
 
 export interface AgentDefinition { id: string; name: string; description: string; model: string; systemPrompt: string; runtime: AgentRuntime; }
-export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; }
+export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>; }
 export type AgentTaskResult = { agentId: string; sessionId: string; ok: true; result: AgentRunResult } | { agentId: string; sessionId: string; ok: false; error: string };
 export interface ParallelAgentOptions { maxConcurrency?: number; signal?: AbortSignal; }
 export interface AgentHandoffOptions { allowedAgentIds: string[]; maxHandoffs?: number; requiresApproval?: boolean; }
@@ -24,7 +24,7 @@ export class AgentCoordinator {
     if (!agent) throw new Error(`Unknown agent: ${task.agentId}`);
     if (!task.task.trim()) throw new Error("Agent task cannot be empty");
     const messages: AgentMessage[] = [{ role: "system", content: agent.systemPrompt }, { role: "user", content: task.task }];
-    return agent.runtime.run({ sessionId: task.sessionId, model: agent.model, messages, ...(task.maxTurns !== undefined ? { maxTurns: task.maxTurns } : {}), ...(signal ? { signal } : {}) });
+    return agent.runtime.run({ sessionId: task.sessionId, model: agent.model, messages, ...(task.maxTurns !== undefined ? { maxTurns: task.maxTurns } : {}), ...(signal ? { signal } : {}), ...(task.authorizeTool ? { authorizeTool: task.authorizeTool } : {}) });
   }
   createHandoffTool(options: AgentHandoffOptions): ToolDefinition<{ agentId: string; task: string }> {
     const allowed = new Set(options.allowedAgentIds);
