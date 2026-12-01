@@ -285,7 +285,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 ## ✅ What Works Today
 
 - Model-neutral agent loop with token streaming
-- Bounded multi-agent task delegation with approval-gated handoffs
+- Bounded multi-agent task delegation with approval-gated Researcher, Planner and Writer specialists
 - Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools (list/read/write/delete)
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
