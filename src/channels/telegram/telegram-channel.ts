@@ -32,7 +32,7 @@ export class TelegramChannel implements ChannelAdapter {
     if (!options.token.trim() || options.token.length > 512) throw new Error("A valid Telegram bot token is required");
     this.#token = options.token;
     this.#allowedUserIds = new Set(options.allowedUserIds ?? []);
-    if ([...this.#allowedUserIds].some((id) => !/^\\d+$/.test(id))) throw new Error("allowedUserIds must contain numeric Telegram user IDs");
+    if ([...this.#allowedUserIds].some((id) => !/^\d+$/.test(id))) throw new Error("allowedUserIds must contain numeric Telegram user IDs");
     this.#baseUrl = (options.apiBaseUrl ?? "https://api.telegram.org").replace(/\/$/, "");
     const parsed = new URL(this.#baseUrl);
     if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
