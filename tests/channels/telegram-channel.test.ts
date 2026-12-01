@@ -5,6 +5,7 @@ describe("TelegramChannel", () => {
   it("normalizes inbound text updates and advances the polling offset", async () => {
     const requests: Array<{ method: string; body: Record<string, unknown> }> = [];
     let delivered: unknown;
+    let inboundSignal: AbortSignal | undefined;
     let updateSent = false;
     const channel = new TelegramChannel({
       token: "123456:telegram-test-token",
@@ -24,9 +25,10 @@ describe("TelegramChannel", () => {
         });
       }
     });
-    await channel.start(async (message) => { delivered = message; });
+    await channel.start(async (message) => { delivered = message; inboundSignal = message.signal; });
     for (let attempt = 0; attempt < 50 && !delivered; attempt += 1) await new Promise((resolveDelay) => setTimeout(resolveDelay, 2));
     await channel.stop();
+    expect(inboundSignal?.aborted).toBe(true);
     expect(delivered).toMatchObject({ channelId: "telegram", channelMessageId: "9", conversationId: "-1001", senderId: "77", text: "Hello MindCore", timestamp: 1_800_000_000 });
     expect(requests.find((request) => request.method === "getUpdates")?.body.offset).toBe(0);
   });
