@@ -5,6 +5,7 @@
 - Provider credentials are designed to be supplied through the operator environment, never committed in source.
 - Tool arguments are validated against their declared Zod schemas before execution.
 - Session identifiers are restricted to a safe character set to prevent path traversal.
+- Session history injected into model context is bounded to recent messages and a character budget; oversized latest messages are truncated.
 - Session data is stored locally with owner-only file creation modes where supported.
 - Session file access uses no-follow flags for the final path component where supported; the gateway serializes turns and management reads/deletes per session to avoid interleaving.
 - The gateway's per-client rate-limit map is bounded; when capacity is reached, new client buckets are rejected rather than growing memory without limit.
