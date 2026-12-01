@@ -1,0 +1,63 @@
+export const CONTROL_UI_HTML = String.raw`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MindCore AI Control</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#e8edf4;background:#0a1010;--panel:#111a19;--line:#243431;--green:#7ee0b2;--muted:#91a49c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 75% -10%,#16372d 0%,transparent 60%),#0a1010}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#0c1413dd}
+.brand{font-weight:750;letter-spacing:.2px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.top{display:flex;gap:9px;align-items:center}.token{width:min(290px,45vw);background:#0a1110;border:1px solid var(--line);border-radius:9px;padding:10px;color:#fff}
+button{cursor:pointer;border:1px solid var(--line);background:#172320;color:#e8edf4;border-radius:9px;padding:10px 13px;font-weight:600}button:hover{border-color:#5a9c7c}button.primary{background:#235e45;border-color:#327c5a;color:#f3fff8}button.danger{color:#ffb4b4}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);height:calc(100vh - 64px);max-height:calc(100vh - 64px)}
+aside{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;background:#0d1514}
+.session-list{overflow:auto;display:flex;flex-direction:column;gap:6px}.session{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:transparent;font-weight:500}.session.active{border-color:#4d9b76;background:#173126}.session small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+main{display:flex;flex-direction:column;min-width:0}.mainbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+.messages{flex:1;overflow:auto;padding:22px max(18px,calc((100% - 850px)/2));display:flex;flex-direction:column;gap:14px}.empty{margin:auto;text-align:center;color:var(--muted);max-width:420px}.empty h1{font-size:26px;color:#dce9e2}
+.msg{max-width:850px;width:fit-content;min-width:80px;border:1px solid var(--line);background:#121c1a;border-radius:14px;padding:12px 15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#173a2c;border-color:#2d6248}.msg.assistant{align-self:flex-start}.role{font-size:10px;letter-spacing:1px;color:var(--green);margin-bottom:5px}
+.composer-wrap{padding:12px 20px 18px;border-top:1px solid var(--line)}.composer{max-width:850px;margin:auto;display:flex;gap:10px;align-items:flex-end}.composer textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:#0d1715;border:1px solid var(--line);border-radius:12px;padding:13px;color:#fff;font:inherit}.hint{max-width:850px;margin:7px auto 0;color:#6e8279;font-size:11px}
+.status{color:var(--muted);font-size:12px}.status.ok{color:var(--green)}.status.err{color:#ff9b9b}
+@media(max-width:760px){header{padding:0 12px;height:auto;min-height:64px;gap:10px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.top{width:100%}.token{flex:1;width:0}.layout{grid-template-columns:1fr;height:calc(100vh - 110px);max-height:calc(100vh - 110px)}aside{border-right:0;border-bottom:1px solid var(--line);padding:9px;gap:8px}.session-list{flex-direction:row;max-height:68px}.session{min-width:155px;width:155px}.layout{grid-template-rows:auto minmax(0,1fr)}main{min-height:0}.messages{padding:14px}.composer-wrap{padding:10px}.mainbar{padding:10px 14px}}
+</style>
+</head>
+<body>
+<header>
+<div><div class="brand">🧠 MindCore <span>AI</span></div><div class="sub">Self-hosted agent control plane</div></div>
+<div class="top"><input id="token" class="token" type="password" autocomplete="off" placeholder="Gateway bearer token (if enabled)"><button id="connect" class="primary">Connect</button><span id="status" class="status">Not connected</span></div>
+</header>
+<div class="layout">
+<aside>
+<button id="new-chat" class="primary">＋ New conversation</button>
+<div class="sub">SESSIONS</div>
+<div id="session-list" class="session-list"></div>
+<button id="delete-session" class="danger">Delete current session</button>
+</aside>
+<main>
+<div class="mainbar"><span id="session-label">New conversation</span><span id="model-label">Model: —</span></div>
+<div id="messages" class="messages"><div class="empty"><h1>MindCore AI</h1><p>Connect to your local gateway, then start a conversation. Saved sessions remain on your configured data directory.</p></div></div>
+<div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="2" placeholder="Message MindCore AI…"></textarea><button id="send" class="primary">Send ↗</button></div><div class="hint">Enter to send · Shift+Enter for a new line · Token is kept in memory only.</div></div>
+</main>
+</div>
+<script>
+(function(){
+const el=function(id){return document.getElementById(id)};
+let sessionId=null,modelName="—",busy=false;
+function setStatus(text,type){el("status").textContent=text;el("status").className="status"+(type?" "+type:"")}
+function authHeaders(json){const h={};if(json)h["content-type"]="application/json";const token=el("token").value.trim();if(token)h.authorization="Bearer "+token;return h}
+async function api(path,options){options=options||{};options.headers=Object.assign(authHeaders(Boolean(options.body)),options.headers||{});const response=await fetch(path,options);if(!response.ok){let message=response.status+" "+response.statusText;try{const body=await response.json();if(body.error&&body.error.message)message=body.error.message}catch{}throw new Error(message)}if(response.status===204)return null;return response.json()}
+function addMessage(role,content){const box=el("messages");const empty=box.querySelector(".empty");if(empty)empty.remove();const item=document.createElement("div");item.className="msg "+(role==="user"?"user":"assistant");const label=document.createElement("div");label.className="role";label.textContent=role==="user"?"YOU":"MINDCORE";const text=document.createElement("div");text.textContent=content||"";item.appendChild(label);item.appendChild(text);box.appendChild(item);box.scrollTop=box.scrollHeight}
+function clearMessages(){el("messages").innerHTML='<div class="empty"><h1>New conversation</h1><p>Send a message to begin. The gateway will save this conversation when it returns a session ID.</p></div>'}
+async function loadSessions(){const result=await api("/v1/sessions");const list=el("session-list");list.replaceChildren();(result.data||[]).forEach(function(s){const b=document.createElement("button");b.className="session"+(s.id===sessionId?" active":"");b.textContent=s.id;const small=document.createElement("small");small.textContent=s.message_count+" messages";b.appendChild(small);b.onclick=function(){loadSession(s.id)};list.appendChild(b)})}
+async function loadSession(id){try{const result=await api("/v1/sessions/"+encodeURIComponent(id));sessionId=result.session_id;el("session-label").textContent=sessionId;el("messages").replaceChildren();(result.messages||[]).forEach(function(m){if(m.role==="user"||m.role==="assistant")addMessage(m.role,m.content)});await loadSessions()}catch(e){setStatus(e.message,"err")}}
+async function connect(){try{const health=await fetch("/health");if(!health.ok)throw new Error("Gateway health check failed");const models=await api("/v1/models");modelName=(models.data&&models.data[0]&&models.data[0].id)||"—";el("model-label").textContent="Model: "+modelName;await loadSessions();setStatus("Connected","ok")}catch(e){setStatus(e.message,"err")}}
+async function send(){const prompt=el("prompt").value.trim();if(!prompt||busy)return;busy=true;el("send").disabled=true;el("prompt").disabled=true;el("send").textContent="…";el("prompt").value="";addMessage("user",prompt);setStatus("Thinking…");try{const payload={messages:[{role:"user",content:prompt}]};if(sessionId)payload.session_id=sessionId;const result=await api("/v1/chat/completions",{method:"POST",body:JSON.stringify(payload)});sessionId=result.session_id||sessionId;el("session-label").textContent=sessionId||"Conversation";const reply=result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content||"";addMessage("assistant",reply);await loadSessions();setStatus("Connected","ok")}catch(e){addMessage("assistant","Gateway error: "+e.message);setStatus(e.message,"err")}finally{busy=false;el("send").disabled=false;el("prompt").disabled=false;el("send").textContent="Send ↗";el("prompt").focus()}}
+el("connect").addEventListener("click",connect);el("send").addEventListener("click",send);el("new-chat").addEventListener("click",function(){sessionId=null;el("session-label").textContent="New conversation";clearMessages();loadSessions()});el("delete-session").addEventListener("click",async function(){if(!sessionId)return;try{await api("/v1/sessions/"+encodeURIComponent(sessionId),{method:"DELETE"});sessionId=null;el("session-label").textContent="New conversation";clearMessages();await loadSessions();setStatus("Session deleted","ok")}catch(e){setStatus(e.message,"err")}});
+el("prompt").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+connect();
+})();
+</script>
+</body>
+</html>`;
