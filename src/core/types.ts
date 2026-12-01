@@ -36,11 +36,13 @@ export interface ModelAdapter {
 export interface ToolContext {
   signal?: AbortSignal;
   sessionId: string;
+  authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>;
 }
 
 export interface ToolDefinition<TInput = unknown> {
   name: string;
   description: string;
+  requiresApproval?: boolean;
   inputSchema: ZodType<TInput>;
   execute(input: TInput, context: ToolContext): Promise<string>;
 }
@@ -60,6 +62,7 @@ export interface AgentRunOptions {
   messages: AgentMessage[];
   maxTurns?: number;
   signal?: AbortSignal;
+  authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>;
   onEvent?: (event: AgentEvent) => void | Promise<void>;
 }
 
