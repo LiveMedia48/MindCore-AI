@@ -170,12 +170,12 @@ A streaming reply appears token by token. **This means MindCore is working.** Ty
 pnpm dev gateway
 ```
 
-**What you should see:** `Listening on http://127.0.0.1:3000` (loopback only).
+**What you should see:** `Listening on http://127.0.0.1:3333` (loopback only).
 
 **Test it** in a second terminal:
 
 ```bash
-curl http://127.0.0.1:3000/v1/chat/completions \
+curl http://127.0.0.1:3333/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "gpt-4o-mini",
