@@ -23,10 +23,14 @@ export class FileScheduledJobStore {
       return parsed.map((value) => {
         if (!value || typeof value !== "object") throw new Error("Invalid scheduled job record");
         const job = value as Partial<ScheduledJob>;
-        if (typeof job.id !== "string" || typeof job.runAt !== "number" || typeof job.createdAt !== "number" || !("payload" in job)) {
+        if (typeof job.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(job.id) ||
+            typeof job.runAt !== "number" || !Number.isFinite(job.runAt) || job.runAt <= 0 ||
+            typeof job.createdAt !== "number" || !Number.isFinite(job.createdAt) || !("payload" in job)) {
           throw new Error("Invalid scheduled job record");
         }
-        if (job.intervalMs !== undefined && typeof job.intervalMs !== "number") throw new Error("Invalid scheduled interval");
+        if (job.intervalMs !== undefined && (!Number.isInteger(job.intervalMs) || job.intervalMs < 1000 || job.intervalMs > 31_536_000_000)) {
+          throw new Error("Invalid scheduled interval");
+        }
         return job as ScheduledJob;
       });
     } catch (error) {
@@ -103,7 +107,9 @@ export class AutomationScheduler {
     if (input.intervalMs !== undefined && (!Number.isInteger(input.intervalMs) || input.intervalMs < 1000 || input.intervalMs > 31_536_000_000)) {
       throw new Error("intervalMs must be between 1000 and 31536000000");
     }
-    try { JSON.stringify(input.payload); } catch { throw new Error("Scheduled job payload must be JSON serializable"); }
+    try {
+      if (JSON.stringify(input.payload) === undefined) throw new Error("undefined payload");
+    } catch { throw new Error("Scheduled job payload must be JSON serializable"); }
     const jobs = await this.#store.list();
     const job: ScheduledJob = { ...input, createdAt: input.createdAt ?? Date.now() };
     const index = jobs.findIndex((item) => item.id === job.id);
