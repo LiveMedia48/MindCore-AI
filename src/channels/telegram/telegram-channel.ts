@@ -96,6 +96,7 @@ export class TelegramChannel implements ChannelAdapter {
               senderId: String(message.from.id),
               text: message.text,
               timestamp: message.date,
+              signal,
               metadata: { updateId: update.update_id }
             };
             await handler(inbound);
