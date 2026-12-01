@@ -17,6 +17,11 @@ describe("HttpGateway", () => {
     const base = `http://127.0.0.1:${address.port}`;
     const health = await fetch(`${base}/health`);
     expect(health.status).toBe(200);
+    const ui = await fetch(base);
+    expect(ui.status).toBe(200);
+    expect(ui.headers.get("content-type")).toContain("text/html");
+    expect(ui.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(await ui.text()).toContain("MindCore AI Control");
     const response = await fetch(`${base}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ object: "chat.completion", choices: [{ message: { content: "Hello from MindCore" } }] });
