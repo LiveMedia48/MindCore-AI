@@ -3,7 +3,7 @@ import { AgentRuntime } from "./agent-runtime.js";
 import type { AgentMessage, AgentRunResult, ToolContext, ToolDefinition } from "./types.js";
 
 export interface AgentDefinition { id: string; name: string; description: string; model: string; systemPrompt: string; runtime: AgentRuntime; }
-export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; authorizeTool?: (tool: ToolDefinition<unknown>) => Promise<boolean>; }
+export interface AgentTask { agentId: string; task: string; sessionId: string; maxTurns?: number; authorizeTool?: (tool: ToolDefinition<unknown>, input?: unknown, signal?: AbortSignal) => Promise<boolean>; }
 export type AgentTaskResult = { agentId: string; sessionId: string; ok: true; result: AgentRunResult } | { agentId: string; sessionId: string; ok: false; error: string };
 export interface ParallelAgentOptions { maxConcurrency?: number; signal?: AbortSignal; }
 export interface AgentHandoffOptions { allowedAgentIds: string[]; maxHandoffs?: number; maxDepth?: number; requiresApproval?: boolean; }
