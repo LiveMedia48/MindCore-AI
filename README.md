@@ -63,7 +63,7 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Skills discovery & plugin lifecycle | 🟡 Library-level |
 | Graph workflows & persistent checkpoints | 🟡 Library-level |
 | Bounded multi-agent delegation & specialist handoffs | 🟡 Initial |
-| Telegram polling channel | 🟡 Initial adapter |
+| Telegram polling + signed webhook channels | 🟡 Initial adapters |
 | Persistent scheduled automation | 🟡 CLI + library |
 | Self-hosted web control UI, session & tool approvals | 🟡 Initial |
 | Browser automation, voice/video & device nodes | ⏳ Planned
@@ -235,6 +235,8 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | `MINDCORE_MCP_ARGS` | MCP executable arguments as JSON array | `[]` |
 | `MINDCORE_TELEGRAM_ALLOWED_USERS` | Comma-separated allowed Telegram user IDs | Deny all if unset |
 | `MINDCORE_TELEGRAM_BOT_TOKEN` | Telegram bot token | Required for channel |
+| `MINDCORE_WEBHOOK_SECRET` | HMAC secret (32+ characters) | Optional signed webhook channel |
+| `MINDCORE_WEBHOOK_ALLOWED_USERS` | Comma-separated trusted webhook sender IDs | Deny all if unset |
 | `MINDCORE_GATEWAY_HOST` / `PORT` | Gateway bind address and port | `127.0.0.1:3333` |
 | `MINDCORE_GATEWAY_TOKEN` | Optional bearer token for gateway auth | — |
 | `MINDCORE_ALLOW_REMOTE_GATEWAY` | Explicit remote bind opt-in | `false` |
@@ -341,6 +343,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 - Checkpointed workflow engine with human-approval gates
 - Interactive CLI: `chat`, `doctor`, `memory`, `gateway`, `channels`, `automation`, `mcp`
 - Telegram Bot API polling adapter with normalized inbound messages and outbound text delivery
+- Signed generic webhook channel with HMAC verification, sender allowlist, timestamp/replay protection, bounded payloads and persistent chat sessions
 - Persistent one-shot and recurring job scheduler with retries, Telegram delivery and agent-prompt jobs
 - Initial MCP stdio client and tool bridge for `tools/list` and `tools/call`
 
