@@ -32,7 +32,7 @@ Open the printed **Control UI** address (normally `http://localhost:3333`). The 
 | GET | `/v1/approvals` | List pending sensitive-tool approvals |
 | POST | `/v1/approvals/{approval_id}` | Approve or deny a pending tool call |
 
-All API routes except `/health` require the configured bearer token when one is set. The browser UI itself is served without API credentials so the user can enter the token; the UI's API requests remain authenticated.
+All API routes except `/health` require the configured bearer token when one is set. The browser UI itself is served without API credentials so the user can enter the token; the UI's API requests remain authenticated. Authenticated control and chat endpoints share the per-client rate limit.
 
 ## Session continuity
 
