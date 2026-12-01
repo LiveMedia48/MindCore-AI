@@ -10,6 +10,7 @@
 - The gateway enforces request-body limits, per-client rate limits, request/header timeouts, and aborts streamed runs when the client disconnects.
 - Telegram credentials are supplied through an environment variable and are not written to configuration files or logs. Telegram polling uses HTTPS, only forwards text message content, and requires an explicit numeric sender-ID allowlist; messages from other users are ignored.
 - Telegram shutdown propagates an abort signal into the active agent run so a graceful channel stop can cancel in-flight model requests.
+- MCP stdio servers are started with `shell: false`; tool schemas are checked against the supported subset before registration and arguments are validated again at execution. Configured MCP executables still run with the host user's permissions and are not sandboxed.
 - Tool execution supports a bounded timeout and propagates an abort signal to cooperative tools.
 - Local memory and session files are excluded from Git by default; they are plaintext local data, so operators must protect the host filesystem and avoid storing credentials or secrets in memory.
 
