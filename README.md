@@ -253,13 +253,13 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | Test provider connection | `pnpm dev doctor --provider` |
 | Chat in the terminal | `pnpm dev chat` |
 | Manage keyword memory | `pnpm dev memory <add|search|list|forget>` |
-| Manage vector memory | `pnpm dev memory vector-<add|search|list|forget>` |
+| Manage vector memory | `pnpm dev memory vector-<add|search|list|forget|purge-expired>` |
 | Inspect MCP tools | `pnpm dev mcp` |
 | Start the HTTP API | `pnpm dev gateway` |
 | Start Telegram bot | `pnpm dev channels` |
 | Manage scheduled jobs | `pnpm dev automation <add|list|cancel|run>` |
 
-### 🛠 Troubleshooting
+For semantic memory, `pnpm dev memory vector-add --ttl-days 30 "remember this"` stores a chunk group with a 30-day TTL. `vector-forget <group-id>` removes all chunks in that group; `vector-purge-expired` physically removes expired records.\n\n### 🛠 Troubleshooting
 
 | Error | Cause | Fix |
 |-------|-------|-----|
