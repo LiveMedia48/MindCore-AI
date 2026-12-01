@@ -22,7 +22,7 @@ export class FileSessionStore {
       throw error;
     }
     return entries
-      .filter((entry) => entry.isFile() && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\\.jsonl$/.test(entry.name))
+      .filter((entry) => entry.isFile() && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.jsonl$/.test(entry.name))
       .map((entry) => entry.name.slice(0, -6))
       .sort();
   }
