@@ -317,7 +317,28 @@ async function main(): Promise<void> {
     stdout.write("MindCore configuration: PASS\n");
     stdout.write(`Node.js: ${process.version}\nProvider endpoint: ${config.provider.baseUrl}\nModel: ${config.provider.model}\nAPI key present: ${hasKey ? "yes" : "no (may be valid for local providers)"}\n`);
     stdout.write(`Embedding model: ${process.env.MINDCORE_EMBEDDING_MODEL ?? "not configured"}\nWorkspace: ${process.env.MINDCORE_WORKSPACE ?? process.cwd()}\nGateway remote access: ${config.security.allowRemoteGateway ? "enabled (verify bearer token configuration)" : "disabled"}\n`);
-    stdout.write("Note: doctor validates local configuration only; it does not send a network request to the model provider.\n");
+    const checkProvider = process.argv.includes("--provider");
+    if (checkProvider) {
+      try {
+        const apiKey = process.env[config.provider.apiKeyEnv];
+        const adapter = new OpenAICompatibleAdapter({
+          baseUrl: config.provider.baseUrl,
+          ...(apiKey ? { apiKey } : {}),
+          timeoutMs: Math.min(config.provider.timeoutMs, 30000)
+        });
+        await adapter.complete({
+          model: config.provider.model,
+          messages: [{ role: "user", content: "Reply with exactly: OK" }],
+          tools: []
+        });
+        stdout.write("Provider connectivity: PASS (completion request succeeded)\\n");
+      } catch (error) {
+        stdout.write(`Provider connectivity: FAIL (${error instanceof Error ? error.message : String(error)})\\n`);
+        process.exitCode = 1;
+      }
+    } else {
+      stdout.write("Note: doctor validates local configuration only; use \`doctor --provider\` to send a test completion request.\\n");
+    }
     return;
   }
   if (command === "chat") { await chat(process.argv[3] ?? "default"); return; }
