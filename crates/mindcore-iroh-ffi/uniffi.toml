@@ -1,0 +1,7 @@
+[bindings.swift]
+module_name = "MindCoreIroh"
+ffi_module_name = "MindCoreIrohFFI"
+
+[bindings.kotlin]
+package_name = "ai.mindcore.iroh"
+cdylib_name = "mindcore_iroh_ffi"

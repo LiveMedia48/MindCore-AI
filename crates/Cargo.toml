@@ -1,0 +1,3 @@
+[workspace]
+members = ["mindcore-gateway-client", "mindcore-node-host"]
+resolver = "2"

@@ -2,7 +2,7 @@
 
 ## Project objective
 
-Build MindCore AI as an independent, production-oriented, self-hostable AI agent platform. The goal is feature depth and operational reliability comparable to, and eventually beyond, OpenClaw—not a cosmetic fork or a rebranded copy.
+Build MindCore AI as an independent, production-oriented, self-hostable AI agent platform. The goal is feature depth and operational reliability comparable to, and eventually beyond, MindCore—not a cosmetic fork or a rebranded copy.
 
 This repository is the product source of truth. External repositories are research references and optional sources of compatible components; they are not automatic dependencies.
 
@@ -16,12 +16,12 @@ This repository is the product source of truth. External repositories are resear
 - No secrets, real credentials, personal data, generated build output, or local runtime state in Git.
 - Do not claim a feature is implemented until code, tests, and documentation verify it.
 
-## Primary reference: OpenClaw
+## Primary reference: MindCore
 
-Repository: https://github.com/openclaw/openclaw  
-License: MIT — https://github.com/openclaw/openclaw/blob/main/LICENSE
+Repository: https://github.com/mindcore/mindcore  
+License: MIT — https://github.com/mindcore/mindcore/blob/main/LICENSE
 
-OpenClaw is the primary functional reference. Its architecture and capabilities to inspect and selectively reproduce include:
+MindCore is the primary functional reference. Its architecture and capabilities to inspect and selectively reproduce include:
 
 1. Gateway/control plane: long-running process, WebSocket protocol, typed request/response/event frames, authentication, pairing, health and lifecycle.
 2. Agent runtime: model streaming, context assembly, tool selection/execution, cancellation, retries, run ownership, event lifecycle and delivery.
@@ -36,7 +36,7 @@ OpenClaw is the primary functional reference. Its architecture and capabilities 
 11. User interfaces: web control surface, CLI/TUI and companion application integration.
 12. Operations: configuration, logging, diagnostics, updates, packaging, deployment and security hardening.
 
-OpenClaw's repository is very large and actively changing. We will map its subsystems and dependencies before deciding what to port, reimplement, or leave out. A wholesale copy would also import unrelated development tooling, tests, assets, platform-specific code and dependencies; it is not a sound integration strategy.
+MindCore's repository is very large and actively changing. We will map its subsystems and dependencies before deciding what to port, reimplement, or leave out. A wholesale copy would also import unrelated development tooling, tests, assets, platform-specific code and dependencies; it is not a sound integration strategy.
 
 ## Additional reference projects
 
@@ -76,7 +76,7 @@ The following is a design target, not a claim that these modules already exist.
 ## Delivery sequence
 
 ### Phase 0 — Source and license audit
-- Map OpenClaw's complete top-level layout and critical runtime paths.
+- Map MindCore's complete top-level layout and critical runtime paths.
 - Trace gateway → session → agent loop → tool execution → channel delivery.
 - Map providers, extensions, skills, nodes, UI and mobile clients.
 - Inspect the additional reference projects for specific gaps.
@@ -125,6 +125,6 @@ A feature is complete only when:
 
 ## Current repository status (2026-12-01)
 
-The early-alpha implementation now includes a model-neutral agent loop with token streaming, bounded parallel delegation and depth-limited approval-gated Researcher/Planner/Writer specialist handoffs in interactive chat, a schema-validated tool registry with allowlist/denylist policy and execution timeouts, an OpenAI-compatible adapter with SSE streaming, streamed function-call assembly, and bounded retries for transient provider failures, validated configuration, local JSONL session persistence, user-controlled keyword memory plus an optional embedding-backed vector store with overlap-aware character chunking, cosine-similarity retrieval, initial reciprocal-rank hybrid context fusion, and per-record TTL with manual purge, an asynchronous event bus, plugin lifecycle management, Markdown skill discovery, checkpointed workflows with approval gates and disk-backed resume state, and CLI commands for chat, diagnostics, keyword/vector memory, the HTTP gateway, Telegram and signed webhook channel operation, scheduled automation, and MCP tool discovery. Interactive chat also registers workspace-scoped filesystem tools; writes and deletes require approval. The optional HTTP gateway is loopback-first, supports bearer-token authentication for remote binding, request limits and SSE chat streaming, OpenAI-compatible model listing, reusable persistent session IDs, bounded recent-history context, and authenticated session list/read/delete endpoints. A self-hosted browser control UI supports token entry, model discovery, chat, session loading/deletion, a pending tool-approval queue that displays validated arguments, and a recent approval-decision history backed by a bounded JSONL audit file with restrictive permissions, symlink protection, serialized durable writes, and authenticated history access; it keeps the bearer token in page memory only and applies a restrictive content security policy. Gateway turns are stored in the configured session store; session file reads and writes reject final-component symlinks; same-session gateway turns are serialized. The Telegram adapter uses long polling, normalizes inbound text, routes each conversation to a persistent session, and sends model replies to the originating chat. A generic signed webhook channel verifies HMAC-SHA256, sender allowlists, timestamps and replay IDs, then returns agent replies to the request. A file-backed automation scheduler supports one-shot, interval, and five-field cron jobs with IANA timezone evaluation and retry handling. GitHub Actions runs typecheck, tests, and build; automated tests cover the main runtime, provider, gateway, channel, scheduler, storage, policy, plugin, skill, and workflow paths.
+The early-alpha implementation now includes a model-neutral agent loop with token streaming, bounded parallel delegation and depth-limited approval-gated Researcher/Planner/Writer specialist handoffs in interactive chat, a schema-validated tool registry with allowlist/denylist policy and execution timeouts, an OpenAI-compatible adapter with SSE streaming and streamed function-call assembly, validated configuration, local JSONL session persistence, user-controlled keyword memory plus an optional embedding-backed vector store with cosine-similarity retrieval, an asynchronous event bus, plugin lifecycle management, Markdown skill discovery, checkpointed workflows with approval gates and disk-backed resume state, and CLI commands for chat, diagnostics, keyword/vector memory, the HTTP gateway, Telegram channel operation, scheduled automation, and MCP tool discovery. Interactive chat also registers workspace-scoped filesystem tools; writes and deletes require approval. The optional HTTP gateway is loopback-first, supports bearer-token authentication for remote binding, request limits and SSE chat streaming. The Telegram adapter uses long polling, normalizes inbound text, routes each conversation to a persistent session, and sends model replies to the originating chat. A file-backed automation scheduler supports one-shot and recurring interval jobs with retry handling. GitHub Actions runs typecheck, tests, and build; automated tests cover the main runtime, provider, gateway, channel, scheduler, storage, policy, plugin, skill, and workflow paths.
 
-This remains an early-alpha foundation, not feature parity with OpenClaw and not production-ready. The scheduler has CLI commands for adding, cron-adding, listing, cancelling, and running Telegram message or agent-prompt jobs; it still lacks web management, distributed locking, holiday/calendar rules, and event-triggered workflows. The Telegram adapter is text-only; additional native channels, Telegram-native webhook mode, rich media, and group policies are not yet implemented. An initial MCP stdio client and tool bridge now support tool discovery and calls with a limited fail-closed JSON Schema validator; MCP server management, remote transports, resources/prompts, and A2A remain future work. Browser automation, learned/advanced reranking, token-aware chunking, voice and multimodal pipelines, companion clients, full tool sandboxing, tamper-evident or centralized compliance audit integration and advanced graphical workflow controls, remote-node pairing, and production hardening also remain future delivery work. Do not advertise these as implemented until code and tests exist.
+This remains an early-alpha foundation, not feature parity with MindCore and not production-ready. The scheduler has basic CLI commands for adding, listing, cancelling, and running Telegram message or agent-prompt jobs; it still lacks web management, cron, timezone calendars, and distributed locking. The Telegram adapter is text-only; additional channels, webhooks, rich media, and group policies are not yet implemented. An initial MCP stdio client and tool bridge now support tool discovery and calls with a limited fail-closed JSON Schema validator; MCP server management, remote transports, resources/prompts, and A2A remain future work. Browser automation, weighted hybrid memory ranking, chunking/reranking, voice and multimodal pipelines, companion clients, full tool sandboxing, graphical approval UI, remote-node pairing, and production hardening also remain future delivery work. Do not advertise these as implemented until code and tests exist.
