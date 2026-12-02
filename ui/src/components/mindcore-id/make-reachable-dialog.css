@@ -1,0 +1,408 @@
+mindcore-modal-dialog.mindcore-id-setup-dialog {
+  --mindcore-modal-height-limit: calc(100dvh - min(128px, 16dvh) - 24px);
+}
+
+/* Keep the title in place as the name, kit, and progress bodies change height. */
+.mindcore-id-setup-dialog > .oc-modal-dialog {
+  margin-block: min(128px, 16dvh) auto;
+}
+
+.mindcore-id-setup > .oc-dialog__body {
+  padding-top: 14px;
+}
+
+.mindcore-id-setup mindcore-modal-actions {
+  margin-top: -4px;
+}
+
+.mindcore-id-setup p {
+  margin: 0;
+}
+
+.mindcore-id-setup__field {
+  display: grid;
+  gap: 6px;
+}
+
+.mindcore-id-setup__field > label {
+  color: var(--text-strong);
+  font-weight: 500;
+  font-size: var(--control-ui-text-sm);
+}
+
+.mindcore-id-setup__field + .mindcore-id-setup__field {
+  margin-top: 2px;
+}
+
+.mindcore-id-setup__inline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mindcore-id-setup__inline input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mindcore-id-setup__inline a {
+  flex-shrink: 0;
+  height: auto;
+  min-height: 0;
+  padding-block: 0;
+}
+
+.mindcore-id-setup__status {
+  min-height: 18px;
+  color: var(--muted);
+  font-size: var(--control-ui-text-xs);
+  line-height: 18px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.mindcore-id-setup__address {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.mindcore-id-setup__status details {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.mindcore-id-setup__status summary {
+  width: max-content;
+  cursor: var(--cursor-action);
+}
+
+.mindcore-id-setup__status.is-error {
+  color: var(--danger);
+}
+
+.mindcore-id-kit__lead {
+  display: grid;
+  gap: 2px;
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.mindcore-id-kit__lead > :first-child {
+  color: var(--text-strong);
+  font-size: var(--control-ui-text-md);
+  line-height: 20px;
+}
+
+.mindcore-id-kit__lead strong {
+  font-weight: 600;
+}
+
+.mindcore-id-setup #mindcore-recovery-kit {
+  display: grid;
+  gap: 12px;
+}
+
+.mindcore-id-kit {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+}
+
+.mindcore-id-kit .field {
+  gap: 6px;
+}
+
+.mindcore-id-kit .field > label {
+  color: var(--text-strong);
+  font-size: var(--control-ui-text-sm);
+  font-weight: 500;
+}
+
+.mindcore-id-kit__secret {
+  letter-spacing: 0.04em;
+}
+
+.mindcore-id-kit .row {
+  gap: 8px;
+  align-items: stretch;
+}
+
+.mindcore-id-kit .row > .btn {
+  padding-block: 0;
+}
+
+.mindcore-id-kit .muted {
+  font-size: var(--control-ui-text-xs);
+  line-height: 16px;
+}
+
+.mindcore-id-kit .oc-dialog__row {
+  min-height: 26px;
+}
+
+.mindcore-id-kit .oc-dialog__row > :last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.mindcore-id-kit .oc-dialog__rows {
+  gap: 0;
+}
+
+.mindcore-id-kit__account {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.mindcore-id-kit__warning {
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.mindcore-id-kit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mindcore-id-kit__saved.field.checkbox {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: var(--control-ui-text-sm);
+  cursor: var(--cursor-action);
+}
+
+#mindcore-recovery-kit > .mindcore-id-setup__status {
+  margin-top: -4px;
+}
+
+#mindcore-recovery-kit > .mindcore-id-setup__status:empty {
+  display: none;
+}
+
+.mindcore-id-kit__exported {
+  color: var(--ok);
+}
+
+.mindcore-id-kit__exported svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mindcore-id-kit__saved input.oc-checkbox {
+  margin: 0;
+  border-radius: var(--radius-sm);
+}
+
+.mindcore-id-linking__title {
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mindcore-id-linking__title.is-error {
+  color: var(--danger);
+}
+
+.mindcore-id-steps {
+  display: grid;
+  margin: 14px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.mindcore-id-steps__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 38px;
+  padding: 0 8px 0 14px;
+  color: var(--text);
+  font-size: var(--control-ui-text-sm);
+  line-height: 18px;
+}
+
+.mindcore-id-steps__item[data-state="waiting"] {
+  color: var(--muted);
+}
+
+.mindcore-id-steps__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mindcore-id-steps__mark,
+.mindcore-id-steps__info {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+
+.mindcore-id-steps__item[data-state="waiting"] .mindcore-id-steps__mark {
+  opacity: 0.55;
+}
+
+.mindcore-id-steps__mark svg,
+.mindcore-id-setup__spinner {
+  width: 15px;
+  height: 15px;
+}
+
+.mindcore-id-steps__item[data-state="done"] .mindcore-id-steps__mark {
+  color: var(--ok);
+}
+
+.mindcore-id-steps__item[data-state="running"] .mindcore-id-steps__mark {
+  color: var(--text);
+}
+
+.mindcore-id-setup .btn > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mindcore-id-steps__item[data-state="warning"] .mindcore-id-steps__mark {
+  color: var(--warn);
+}
+
+.mindcore-id-steps__info {
+  color: inherit;
+  cursor: var(--cursor-action);
+  transition: background 140ms ease;
+}
+
+.mindcore-id-steps__info:hover,
+.mindcore-id-steps__info:focus-visible,
+.mindcore-id-steps__tooltip[open] .mindcore-id-steps__info {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+.mindcore-id-steps__info:focus-visible {
+  outline: 2px solid color-mix(in srgb, currentColor 55%, transparent);
+  outline-offset: 1px;
+}
+
+.mindcore-id-steps__tooltip {
+  --mindcore-tooltip-max-width: min(292px, calc(100dvw - 16px));
+  --mindcore-tooltip-padding: 8px 10px;
+  --mindcore-tooltip-border-radius: 10px;
+  --mindcore-tooltip-background-color: var(--popover);
+  --mindcore-tooltip-shadow: 0 0 0 1px var(--border), 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.mindcore-id-steps__tip {
+  display: grid;
+  gap: 5px;
+  color: var(--text);
+  font-size: var(--control-ui-text-xs);
+  font-weight: 400;
+  line-height: 17px;
+  text-wrap: pretty;
+}
+
+.mindcore-id-steps__tip code {
+  display: block;
+  max-height: 112px;
+  padding: 0;
+  overflow: auto;
+  background: none;
+  color: var(--muted);
+  font: 11px/16px var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+}
+
+.mindcore-id-setup__spinner {
+  animation: mindcore-id-setup-spin 0.9s linear infinite;
+}
+
+@keyframes mindcore-id-setup-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mindcore-id-setup__spinner {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+.mindcore-id-steps__item[data-state="failed"] .mindcore-id-steps__mark {
+  color: var(--danger);
+}
+
+.mindcore-id-setup .oc-dialog__close {
+  transition: opacity 140ms ease;
+}
+
+.mindcore-id-setup[data-noclose] .oc-dialog__close {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mindcore-id-setup__enter {
+  animation: mindcore-id-setup-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.mindcore-id-setup__status.is-in > * {
+  animation: mindcore-id-setup-in 200ms ease both;
+}
+
+.mindcore-id-steps__mark.chg {
+  animation: mindcore-id-setup-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes mindcore-id-setup-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes mindcore-id-setup-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mindcore-id-setup .oc-dialog__close {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+
+  .mindcore-id-setup__enter,
+  .mindcore-id-setup__status.is-in > *,
+  .mindcore-id-steps__mark.chg {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+  }
+}
