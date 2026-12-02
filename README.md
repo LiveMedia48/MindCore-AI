@@ -86,7 +86,8 @@ Approval gates for sensitive tools, allowlists, and auditable execution.
 | Telegram polling + signed webhook channels | 🟡 Initial adapters |
 | Persistent scheduled automation | 🟡 CLI + library |
 | Self-hosted web control UI, session & tool approvals | 🟡 Initial |
-| Browser automation, voice/video & device nodes | ⏳ Planned
+| Local Chromium CDP browser automation (approval-gated) | 🟡 Initial |
+| Voice/video & device nodes | ⏳ Planned
 ---
 
 ## 🚀 Quick Start
@@ -251,6 +252,7 @@ curl http://127.0.0.1:3333/v1/chat/completions \
 | `MINDCORE_TOOL_TIMEOUT_MS` | Per-tool execution timeout | `30000` |
 | `MINDCORE_WORKSPACE` | Workspace exposed to chat file tools | Current directory |
 | `MINDCORE_EMBEDDING_MODEL` | Optional semantic memory model | — |
+| `MINDCORE_BROWSER_CDP_URL` | Optional local Chromium CDP endpoint | — |
 | `MINDCORE_MCP_COMMAND` | Trusted MCP stdio executable | — |
 | `MINDCORE_MCP_ARGS` | MCP executable arguments as JSON array | `[]` |
 | `MINDCORE_TELEGRAM_ALLOWED_USERS` | Comma-separated allowed Telegram user IDs | Deny all if unset |
@@ -317,7 +319,7 @@ pnpm dev channels
 
 MindCore polls Telegram updates, routes incoming text messages into separate chat sessions, and sends the model response back to the same conversation. Keep the token private.
 
-### 1️⃣1️⃣ (Optional) Connect a trusted MCP tool server
+### 1️⃣1️⃣ (Optional) Enable local browser automation\n\nStart a separate Chromium profile with remote debugging enabled (see [Browser Automation](docs/BROWSER_AUTOMATION.md)), then configure:\n\n```bash\nexport MINDCORE_BROWSER_CDP_URL=http://127.0.0.1:9222\npnpm dev chat\n```\n\nMindCore exposes `browser.cdp` for listing tabs, navigating, reading visible page text, clicking CSS selectors, typing into the focused field, and pressing a small safe key set. **Every browser action requires explicit approval.** Only the local debugging endpoint is accepted; do not expose it to a network. Use a dedicated browser profile, not your everyday personal profile.\n\n### 1️⃣2️⃣ (Optional) Connect a trusted MCP tool server
 
 Configure a local MCP server executable (example uses a trusted Node.js server):
 
@@ -330,7 +332,7 @@ pnpm dev chat
 
 `pnpm dev mcp` lists the server tools. During chat, MindCore asks before executing tools when approval is enabled. MCP server processes run with your operating-system user permissions; only connect servers you trust.
 
-### 1️⃣2️⃣ (Optional) Schedule an automation
+### 1️⃣3️⃣ (Optional) Schedule an automation
 
 Add a one-time Telegram message (timestamp is Unix milliseconds):
 
@@ -352,7 +354,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 
 - Model-neutral agent loop with token streaming
 - Bounded hierarchical agent delegation with approval-gated Researcher, Planner and Writer specialists (depth and handoff limits)
-- Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools (list/read/write/delete)
+- Schema-validated tool registry with allowlist/denylist policies and approval-gated workspace file tools (list/read/write/delete)\n- Initial local Chromium CDP browser automation with explicit approval, HTTP(S)-only navigation and loopback-only debugging endpoint
 - OpenAI-compatible provider adapter (SSE + streamed tool-call assembly)
 - Provider retries transient network and HTTP failures up to two times with bounded backoff; permanent client errors are not retried
 - OpenAI-compatible HTTP gateway with streaming `/v1/chat/completions`
@@ -372,7 +374,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 ## 🗺️ Roadmap
 
 - [ ] Recursive / hierarchical multi-agent workflows
-- [ ] Browser automation
+- [x] Initial approval-gated local Chromium browser automation (CDP)
 - [x] Initial reciprocal-rank + similarity hybrid retrieval
 - [x] Overlap-aware character chunking for long semantic memories
 - [x] Per-record semantic memory TTL expiry and manual purge
@@ -407,7 +409,7 @@ You can list or cancel jobs with `pnpm dev automation list` and `pnpm dev automa
 | [Automation](docs/AUTOMATION.md) | Persistent scheduler API and delivery semantics |
 | [MCP](docs/MCP.md) | MCP stdio client, tool bridge and security limits |
 | [Semantic Memory](docs/SEMANTIC_MEMORY.md) | Embedding setup, vector commands and retrieval limits |
-| [Filesystem Tools](docs/FILESYSTEM_TOOLS.md) | Workspace boundaries and file operation approvals |
+| [Filesystem Tools](docs/FILESYSTEM_TOOLS.md) | Workspace boundaries and file operation approvals |\n| [Browser Automation](docs/BROWSER_AUTOMATION.md) | Local Chromium CDP setup, supported actions and safety limits |
 
 ---
 
