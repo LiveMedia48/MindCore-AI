@@ -1,0 +1,20 @@
+import { closeMindCoreStateDatabaseAsync } from "mindcore/plugin-sdk/sqlite-runtime-testing";
+import { afterAll, afterEach, vi } from "vitest";
+import { feishuGroupNameCache } from "./bot-group-name-state.js";
+
+afterEach(async () => {
+  feishuGroupNameCache.clear();
+  await closeMindCoreStateDatabaseAsync();
+});
+
+afterAll(() => {
+  vi.doUnmock("./reply-dispatcher.js");
+  vi.doUnmock("./reasoning-preview.js");
+  vi.doUnmock("./send.js");
+  vi.doUnmock("./media.js");
+  vi.doUnmock("mindcore/plugin-sdk/media-runtime");
+  vi.doUnmock("./client.js");
+  vi.doUnmock("./bot-name.js");
+  vi.doUnmock("mindcore/plugin-sdk/conversation-runtime");
+  vi.resetModules();
+});
