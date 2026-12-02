@@ -10,6 +10,12 @@ export interface PendingApproval {
   createdAt: string;
 }
 
+export type ApprovalOutcome = "approved" | "denied" | "expired" | "cancelled";
+export interface ApprovalRecord extends PendingApproval {
+  outcome: ApprovalOutcome;
+  decidedAt: string;
+}
+
 interface ApprovalEntry extends PendingApproval {
   resolve: (approved: boolean) => void;
   timer: ReturnType<typeof setTimeout>;
@@ -19,8 +25,10 @@ interface ApprovalEntry extends PendingApproval {
 
 export class ApprovalBroker {
   readonly #pending = new Map<string, ApprovalEntry>();
+  readonly #history: ApprovalRecord[] = [];
   readonly #timeoutMs: number;
   readonly #maxPending = 256;
+  readonly #maxHistory = 100;
 
   constructor(timeoutMs = 120_000) {
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 600_000) {
@@ -41,8 +49,8 @@ export class ApprovalBroker {
     };
     return new Promise<boolean>((resolveApproval) => {
       if (signal?.aborted || this.#pending.size >= this.#maxPending) { resolveApproval(false); return; }
-      const timer = setTimeout(() => { this.decide(id, false); }, this.#timeoutMs);
-      const onAbort = () => { this.decide(id, false); };
+      const timer = setTimeout(() => { this.decide(id, false, "expired"); }, this.#timeoutMs);
+      const onAbort = () => { this.decide(id, false, "cancelled"); };
       signal?.addEventListener("abort", onAbort, { once: true });
       this.#pending.set(id, { ...approval, resolve: resolveApproval, timer, ...(signal ? { onAbort, signal } : {}) });
       if (signal?.aborted) onAbort();
@@ -53,22 +61,25 @@ export class ApprovalBroker {
     return [...this.#pending.values()].map(({ resolve: _resolve, timer: _timer, onAbort: _onAbort, signal: _signal, ...approval }) => approval);
   }
 
-  decide(id: string, approved: boolean): boolean {
+  history(limit = this.#maxHistory): ApprovalRecord[] {
+    const boundedLimit = Math.max(0, Math.min(this.#maxHistory, Math.floor(limit)));
+    return this.#history.slice(-boundedLimit).reverse().map((record) => ({ ...record }));
+  }
+
+  decide(id: string, approved: boolean, outcome: ApprovalOutcome = approved ? "approved" : "denied"): boolean {
     const entry = this.#pending.get(id);
     if (!entry) return false;
     clearTimeout(entry.timer);
     this.#pending.delete(id);
     if (entry.signal && entry.onAbort) entry.signal.removeEventListener("abort", entry.onAbort);
+    const { resolve: _resolve, timer: _timer, onAbort: _onAbort, signal: _signal, ...approval } = entry;
+    this.#history.push({ ...approval, outcome, decidedAt: new Date().toISOString() });
+    if (this.#history.length > this.#maxHistory) this.#history.splice(0, this.#history.length - this.#maxHistory);
     entry.resolve(approved);
     return true;
   }
 
   close(): void {
-    for (const entry of this.#pending.values()) {
-      clearTimeout(entry.timer);
-      if (entry.signal && entry.onAbort) entry.signal.removeEventListener("abort", entry.onAbort);
-      entry.resolve(false);
-    }
-    this.#pending.clear();
+    for (const entry of [...this.#pending.values()]) this.decide(entry.id, false, "cancelled");
   }
 }
