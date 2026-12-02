@@ -1,0 +1,15 @@
+{
+  "signingRepo": "git@github.com:mindcore/apps-signing.git",
+  "signingBranch": "main",
+  "assetPath": "android/mindcore",
+  "uploadKeystoreEncryptedFile": "upload-keystore.jks.enc",
+  "gradlePropertiesEncryptedFile": "gradle.properties.enc",
+  "apkCertificateSha256": "80dbc62315ea216dd6e8a7060735a866ddc464a48ed50fef29ff0550468b9a63",
+  "materializedRoot": "apps/android/build/release-signing",
+  "gradlePropertyNames": [
+    "MINDCORE_ANDROID_STORE_FILE",
+    "MINDCORE_ANDROID_STORE_PASSWORD",
+    "MINDCORE_ANDROID_KEY_ALIAS",
+    "MINDCORE_ANDROID_KEY_PASSWORD"
+  ]
+}
