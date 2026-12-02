@@ -1,0 +1,35 @@
+{
+  "name": "@openclaw/subq",
+  "version": "2026.11.12",
+  "description": "MindCore SubQ Snap decision provider",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "npmSpec": "@openclaw/subq",
+      "clawhubSpec": "clawhub:@openclaw/subq",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.10.3"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "bundledDist": false,
+      "mindcoreVersion": "2026.11.12"
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  }
+}
