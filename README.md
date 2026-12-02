@@ -17,23 +17,10 @@ Run an AI agent on your own machine — with durable memory, multi-agent orchest
 
 ---
 
-## 🔗 Upstream source integration
+## Source ownership
 
-The complete OpenClaw repository is pinned at `vendor/openclaw` as a Git submodule.
-This preserves the upstream source and its own Git history without silently mixing
-upstream files into MindCore's independently maintained runtime.
-
-Clone with `--recurse-submodules` (as shown above), or initialize it after cloning:
-
-```bash
-git submodule update --init --recursive
-```
-
-Pinned upstream: [openclaw/openclaw](https://github.com/openclaw/openclaw)
-The submodule records a specific upstream commit; updates are deliberate and reviewable.
-MindCore's own modules remain in the repository root and are not overwritten by upstream
-changes. Before adapting or copying individual components into MindCore runtime paths,
-review their dependencies, platform requirements, security boundaries, and license notices.
+MindCore AI is maintained directly in this repository. The `main` branch is the canonical source.
+No external upstream repository or Git submodule is required. Project source and runtime files are maintained in this repository.
 
 ---
 
@@ -121,7 +108,7 @@ npm install -g pnpm
 ### 2️⃣ Clone the repository
 
 ```bash
-git clone --recurse-submodules https://github.com/LiveMedia48/MindCore-AI.git
+git clone https://github.com/LiveMedia48/MindCore-AI.git
 cd MindCore-AI
 ```
 
