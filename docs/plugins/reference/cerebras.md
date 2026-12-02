@@ -1,0 +1,26 @@
+---
+summary: "Adds Cerebras model provider support to MindCore."
+read_when:
+  - You are installing, configuring, or auditing the cerebras plugin
+title: "Cerebras plugin reference"
+---
+
+<!-- Generated file. Do not edit by hand.
+Run `pnpm plugins:inventory:gen` to rebuild it. Hand-written text survives only
+between the mindcore-plugin-reference:manual-start and
+mindcore-plugin-reference:manual-end comment markers. -->
+
+Adds Cerebras model provider support to MindCore.
+
+## Distribution
+
+- Package: `@openclaw/cerebras-provider`
+- Install route: npm or ClawHub: `@openclaw/cerebras-provider`
+
+## Surface
+
+- Providers: `cerebras`
+
+## Related docs
+
+- [cerebras](/providers/cerebras)

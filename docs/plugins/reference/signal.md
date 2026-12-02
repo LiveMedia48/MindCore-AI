@@ -1,0 +1,26 @@
+---
+summary: "MindCore Signal channel plugin."
+read_when:
+  - You are installing, configuring, or auditing the signal plugin
+title: "Signal plugin reference"
+---
+
+<!-- Generated file. Do not edit by hand.
+Run `pnpm plugins:inventory:gen` to rebuild it. Hand-written text survives only
+between the mindcore-plugin-reference:manual-start and
+mindcore-plugin-reference:manual-end comment markers. -->
+
+MindCore Signal channel plugin.
+
+## Distribution
+
+- Package: `@openclaw/signal`
+- Install route: npm or ClawHub: `@openclaw/signal`
+
+## Surface
+
+- Channels: `signal`
+
+## Related docs
+
+- [Signal](/channels/signal)
