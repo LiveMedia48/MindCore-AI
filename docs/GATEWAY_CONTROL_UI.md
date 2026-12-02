@@ -30,6 +30,8 @@ Open the printed **Control UI** address (normally `http://localhost:3333`). The 
 | GET | `/v1/sessions/{session_id}` | Read a saved session |
 | DELETE | `/v1/sessions/{session_id}` | Delete a saved session |
 | GET | `/v1/approvals` | List pending sensitive-tool approvals |
+| GET | `/v1/approvals/history?limit=30` | Read the latest completed approval decisions (1–100) |
+
 | POST | `/v1/approvals/{approval_id}` | Approve or deny a pending tool call |
 
 All API routes except `/health` require the configured bearer token when one is set. The browser UI itself is served without API credentials so the user can enter the token; the UI's API requests remain authenticated. Authenticated control and chat endpoints share the per-client rate limit.
@@ -46,4 +48,4 @@ Set `stream: true` on `POST /v1/chat/completions` to receive OpenAI-style Server
 
 ## Current UI limits
 
-The control UI is an initial lightweight text interface that streams assistant output, supports stopping an in-flight request, and provides a pending tool-approval queue displaying the tool and validated arguments. Pending approvals expire after two minutes by default and the broker caps the queue at 256 requests; overflow and timeout are denied. It does not yet provide rich Markdown rendering, approval history/audit views, run tracing, workflow editing, or browser automation controls. Tool and gateway security policies still apply independently of the UI.
+The control UI is an initial lightweight text interface that streams assistant output, supports stopping an in-flight request, and provides a pending tool-approval queue displaying the tool and validated arguments. It also displays a bounded recent approval history with the tool, session, decision outcome, and decision time. The authenticated history endpoint retains at most 100 decisions in memory; records are lost when the gateway process restarts and are not a durable compliance audit log. Pending approvals expire after two minutes by default and the broker caps the queue at 256 requests; overflow is denied. It does not yet provide run tracing, workflow editing, or browser automation controls. Tool and gateway security policies still apply independently of the UI.
