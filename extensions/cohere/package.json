@@ -1,0 +1,35 @@
+{
+  "name": "@openclaw/cohere-provider",
+  "version": "2026.11.12",
+  "description": "MindCore Cohere provider plugin.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:@openclaw/cohere-provider",
+      "npmSpec": "@openclaw/cohere-provider",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.6.8"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12",
+      "bundledDist": false
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  }
+}
