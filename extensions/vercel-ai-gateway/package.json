@@ -1,0 +1,35 @@
+{
+  "name": "@openclaw/vercel-ai-gateway-provider",
+  "version": "2026.11.12",
+  "description": "MindCore Vercel AI Gateway provider plugin",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:@openclaw/vercel-ai-gateway-provider",
+      "npmSpec": "@openclaw/vercel-ai-gateway-provider",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.6.9"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12",
+      "bundledDist": false
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  }
+}

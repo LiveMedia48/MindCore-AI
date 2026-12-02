@@ -1,0 +1,47 @@
+{
+  "name": "@openclaw/tokenjuice",
+  "version": "2026.11.12",
+  "description": "MindCore tokenjuice exec output compaction plugin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "dependencies": {
+    "tokenjuice": "0.11.2"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:@openclaw/tokenjuice",
+      "npmSpec": "@openclaw/tokenjuice",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.5.28"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12",
+      "bundledDist": false
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  }
+}
