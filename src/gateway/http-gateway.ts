@@ -161,6 +161,15 @@ export class HttpGateway {
         send(response, 200, { object: "list", data: this.#approvalBroker.list() });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/v1/approvals/history") {
+        const requestedLimit = Number(url.searchParams.get("limit") ?? "100");
+        if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 100) {
+          send(response, 400, { error: { message: "limit must be an integer between 1 and 100" } });
+          return;
+        }
+        send(response, 200, { object: "list", data: this.#approvalBroker.history(requestedLimit) });
+        return;
+      }
       const approvalMatch = url.pathname.match(/^\/v1\/approvals\/([a-f0-9-]{36})$/i);
       if (approvalMatch && request.method === "POST") {
         const decision = z.object({ approved: z.boolean() }).strict().parse(await readBody(request, this.#options.maxBodyBytes));
