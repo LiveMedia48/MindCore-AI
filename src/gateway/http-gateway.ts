@@ -6,6 +6,7 @@ import { AgentRuntime } from "../core/agent-runtime.js";
 import { ToolRegistry } from "../core/tool-registry.js";
 import type { ModelAdapter, AgentMessage } from "../core/types.js";
 import type { FileSessionStore } from "../storage/session-store.js";
+import type { FileApprovalAuditStore } from "../storage/approval-audit-store.js";
 import { CONTROL_UI_HTML } from "./control-ui.js";
 import { ApprovalBroker } from "./approval-broker.js";
 
@@ -16,7 +17,7 @@ const chatRequestSchema = z.object({
   max_turns: z.number().int().min(1).max(64).optional(),
   stream: z.boolean().optional()
 });
-export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; toolTimeoutMs?: number; rateLimitPerMinute?: number; sessionStore?: FileSessionStore; }
+export interface HttpGatewayOptions { host?: string; port?: number; model: string; adapter: ModelAdapter; tools?: ToolRegistry; authToken?: string; allowRemote?: boolean; maxBodyBytes?: number; maxTurns?: number; toolTimeoutMs?: number; rateLimitPerMinute?: number; sessionStore?: FileSessionStore; approvalAuditStore?: FileApprovalAuditStore; }
 
 function send(response: ServerResponse, status: number, value: unknown, headers: Record<string, string> = {}): void {
   const body = JSON.stringify(value);
@@ -42,6 +43,7 @@ async function readBody(request: IncomingMessage, maxBytes: number): Promise<unk
 
 export class HttpGateway {
   readonly #server: Server;
+  readonly #approvalBroker: ApprovalBroker;
   readonly #rateBuckets = new Map<string, { windowStart: number; count: number }>();
   readonly #options: Required<Pick<HttpGatewayOptions, "host" | "port" | "maxBodyBytes" | "maxTurns" | "rateLimitPerMinute">> & HttpGatewayOptions;
   constructor(options: HttpGatewayOptions) {
@@ -51,6 +53,7 @@ export class HttpGateway {
     const loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
     if (!loopback && (!options.allowRemote || !options.authToken)) throw new Error("Remote gateway binding requires allowRemote=true and an auth token");
     this.#options = { ...options, host, port: options.port ?? 3333, maxBodyBytes: options.maxBodyBytes ?? 1_048_576, maxTurns: options.maxTurns ?? 12, rateLimitPerMinute: rateLimit };
+    this.#approvalBroker = new ApprovalBroker(120_000, options.approvalAuditStore ? (record) => options.approvalAuditStore!.append(record) : undefined);
     this.#server = createServer((request, response) => { void this.#handle(request, response); });
     this.#server.requestTimeout = 30_000;
     this.#server.headersTimeout = 15_000;
@@ -77,7 +80,7 @@ export class HttpGateway {
     return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
   #sessionLocks = new Map<string, Promise<void>>();
-  readonly #approvalBroker = new ApprovalBroker();
+
   async #withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
     const previous = this.#sessionLocks.get(sessionId) ?? Promise.resolve();
     let release!: () => void;
@@ -167,7 +170,13 @@ export class HttpGateway {
           send(response, 400, { error: { message: "limit must be an integer between 1 and 100" } });
           return;
         }
-        send(response, 200, { object: "list", data: this.#approvalBroker.history(requestedLimit) });
+        try {
+          await this.#approvalBroker.flush();
+          const data = this.#options.approvalAuditStore ? await this.#options.approvalAuditStore.readRecent(requestedLimit) : this.#approvalBroker.history(requestedLimit);
+          send(response, 200, { object: "list", data });
+        } catch {
+          send(response, 503, { error: { message: "Approval audit history is temporarily unavailable" } });
+        }
         return;
       }
       const approvalMatch = url.pathname.match(/^\/v1\/approvals\/([a-f0-9-]{36})$/i);
