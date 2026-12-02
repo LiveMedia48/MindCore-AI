@@ -1,0 +1,10 @@
+{
+  "name": "@openclaw/setup-proof-repository",
+  "version": "0.0.0",
+  "type": "module",
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
