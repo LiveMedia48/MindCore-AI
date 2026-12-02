@@ -1,0 +1,13 @@
+MINDCORE-AI FULL PACKAGE AUDIT
+Package files scanned: 231
+Invalid package.json: 0
+Duplicate package names: 2
+Missing workspace dependencies: 0
+
+INVALID JSON:
+
+DUPLICATE NAMES:
+mindcore-ai: 2 occurrences
+corpus-plugin: 6 occurrences
+
+MISSING WORKSPACE DEPENDENCIES:
