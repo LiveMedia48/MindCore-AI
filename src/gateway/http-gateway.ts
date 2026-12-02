@@ -68,6 +68,7 @@ export class HttpGateway {
   }
   async close(): Promise<void> {
     this.#approvalBroker.close();
+    await this.#approvalBroker.flush();
     if (this.#server.listening) {
       await new Promise<void>((resolveClose, reject) => this.#server.close((error) => error ? reject(error) : resolveClose()));
     }
