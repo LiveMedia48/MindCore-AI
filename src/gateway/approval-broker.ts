@@ -29,7 +29,7 @@ export class ApprovalBroker {
   readonly #timeoutMs: number;
   readonly #maxPending = 256;
   readonly #maxHistory = 100;
-  readonly #persist?: (record: ApprovalRecord) => Promise<void>;
+  readonly #persist: ((record: ApprovalRecord) => Promise<void>) | undefined;
   #persistence: Promise<void> = Promise.resolve();
   #persistenceError: unknown;
 
