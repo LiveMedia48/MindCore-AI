@@ -1,0 +1,28 @@
+{
+  "name": "@openclaw/migrate-hermes",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "Hermes to MindCore migration provider",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "18.0.9",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

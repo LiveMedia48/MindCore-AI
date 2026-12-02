@@ -1,0 +1,27 @@
+{
+  "name": "@openclaw/migrate-claude",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "Claude to MindCore migration provider",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "dependencies": {
+    "@openclaw/fs-safe": "0.28.2"
+  }
+}

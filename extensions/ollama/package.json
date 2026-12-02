@@ -1,0 +1,18 @@
+{
+  "name": "@openclaw/ollama-provider",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore Ollama provider plugin",
+  "type": "module",
+  "dependencies": {
+    "typebox": "1.4.3"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

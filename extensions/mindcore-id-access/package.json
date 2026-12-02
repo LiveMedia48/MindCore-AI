@@ -1,0 +1,31 @@
+{
+  "name": "@openclaw/mindcore-id-access",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore ID remote access page for the Control UI",
+  "type": "module",
+  "dependencies": {
+    "@openclaw/mindcore-id-protocol": "workspace:*",
+    "@solidjs/web": "2.0.0-rc.18",
+    "solid-js": "2.0.0-rc.18"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "@solidjs/compiler": "2.0.0-rc.18",
+    "esbuild": "0.28.2",
+    "mindcore-ai": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "controlUi": "./browser/index.tsx",
+    "assetScripts": {
+      "build": "cd ../.. && node --import ./scripts/tsx.mjs scripts/build-plugin-control-ui.mts extensions/mindcore-id-access",
+      "copy": "cd ../.. && node --import ./scripts/tsx.mjs scripts/build-plugin-control-ui.mts extensions/mindcore-id-access --copy",
+      "buildOutputs": [
+        "dist/mindcore.plugin.json"
+      ]
+    }
+  }
+}

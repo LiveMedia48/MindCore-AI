@@ -1,0 +1,30 @@
+{
+  "name": "@openclaw/oc-path",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore oc:// workspace path plugin",
+  "type": "module",
+  "dependencies": {
+    "diff": "9.0.0",
+    "jsonc-parser": "3.3.1",
+    "markdown-it": "15.0.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
