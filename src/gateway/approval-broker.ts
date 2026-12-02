@@ -63,7 +63,7 @@ export class ApprovalBroker {
 
   history(limit = this.#maxHistory): ApprovalRecord[] {
     const boundedLimit = Math.max(0, Math.min(this.#maxHistory, Math.floor(limit)));
-    return this.#history.slice(-boundedLimit).reverse().map((record) => ({ ...record }));
+    return boundedLimit === 0 ? [] : this.#history.slice(-boundedLimit).reverse().map((record) => ({ ...record }));
   }
 
   decide(id: string, approved: boolean, outcome: ApprovalOutcome = approved ? "approved" : "denied"): boolean {
