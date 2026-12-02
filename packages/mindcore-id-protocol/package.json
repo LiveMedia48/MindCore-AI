@@ -1,0 +1,11 @@
+{
+  "name": "@openclaw/mindcore-id-protocol",
+  "version": "0.0.0-private",
+  "private": true,
+  "description": "MindCore ID remote access protocol contracts (v1-draft).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  }
+}

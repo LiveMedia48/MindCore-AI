@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: mindcore
+    runtime: docker
+    plan: starter
+    # The image CMD has no --allow-unconfigured, so a fresh disk with no
+    # mindcore.json exits before binding. Render has no shell before the first
+    # boot, so the flag has to come from the blueprint.
+    dockerCommand: node mindcore.mjs gateway --allow-unconfigured
+    healthCheckPath: /startupz
+    envVars:
+      - key: MINDCORE_GATEWAY_PORT
+        value: "8080"
+      - key: MINDCORE_STATE_DIR
+        value: /data/.mindcore
+      - key: MINDCORE_WORKSPACE_DIR
+        value: /data/workspace
+      - key: MINDCORE_GATEWAY_TOKEN
+        generateValue: true
+    disk:
+      name: mindcore-data
+      mountPath: /data
+      sizeGB: 1
