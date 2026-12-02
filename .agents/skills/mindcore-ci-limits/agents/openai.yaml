@@ -1,0 +1,4 @@
+interface:
+  display_name: "MindCore CI Limits"
+  short_description: "Tune MindCore CI fanout and runner budgets"
+  default_prompt: "Use $mindcore-ci-limits to inspect MindCore CI pressure, tune runner-registration fanout safely, and document the exact validation before landing."

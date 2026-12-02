@@ -1,0 +1,4 @@
+interface:
+  display_name: "MindCore Debugging"
+  short_description: "Debug model, tool, stream, and live behavior"
+  default_prompt: "Use $mindcore-debugging to identify the right MindCore debug boundary, turn on targeted logs, and choose the narrowest local or Crabbox proof."

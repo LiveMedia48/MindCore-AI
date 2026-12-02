@@ -1,0 +1,37 @@
+# Hard security tier: an independent SecOps review is required for every author.
+# Enable required code-owner reviews and dismiss stale approvals in branch protection.
+# Last matching rule wins. Keep SecOps the sole owner of these paths: listing
+# another team on the same line would allow that team to satisfy the requirement.
+
+# Security policy and ownership determine who can approve protected changes.
+/.github/CODEOWNERS @openclaw/mindcore-secops
+/SECURITY.md @openclaw/mindcore-secops
+
+# CodeQL policy, queries, and execution; vulnerability update and workflow-audit policy.
+/.github/codeql/ @openclaw/mindcore-secops
+/.github/workflows/codeql*.yml @openclaw/mindcore-secops
+/.github/dependabot.yml @openclaw/mindcore-secops
+/.github/zizmor.yml @openclaw/mindcore-secops
+
+# Security-review classification, authorization, publication, and trusted API reads.
+/.github/workflows/security-review.yml @openclaw/mindcore-secops
+/scripts/github/dependency-guard.mjs @openclaw/mindcore-secops
+/scripts/github/dependency-manifests.mjs @openclaw/mindcore-secops
+/scripts/github/security-sensitive-guard.mjs @openclaw/mindcore-secops
+/scripts/github/security-review.mjs @openclaw/mindcore-secops
+/scripts/github/security-review-event.mjs @openclaw/mindcore-secops
+/scripts/github/security-review-rollout.mjs @openclaw/mindcore-secops
+/.github/security-review-policy.yml @openclaw/mindcore-secops
+/.github/actions/setup-security-review/ @openclaw/mindcore-secops
+/scripts/github/security-review-policy.mjs @openclaw/mindcore-secops
+/scripts/github/guard-review.mjs @openclaw/mindcore-secops
+/scripts/github/guard-shared.mjs @openclaw/mindcore-secops
+/scripts/lib/bounded-response.mjs @openclaw/mindcore-secops
+/scripts/lib/release-version.mjs @openclaw/mindcore-secops
+
+# Release workflow and its supporting release-path checks.
+/.github/workflows/mindcore-npm-release.yml @openclaw/mindcore-release-managers
+/docs/reference/RELEASING.md @openclaw/mindcore-release-managers
+/scripts/mindcore-npm-publish.sh @openclaw/mindcore-release-managers
+/scripts/mindcore-npm-release-check.ts @openclaw/mindcore-release-managers
+/scripts/release-check.ts @openclaw/mindcore-release-managers

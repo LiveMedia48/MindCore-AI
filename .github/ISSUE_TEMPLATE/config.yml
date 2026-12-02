@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Onboarding
+    url: https://community.mindcore.ai/
+    about: "For official MindCore support with onboarding and setup, visit community.mindcore.ai."
+  - name: Support
+    url: https://community.mindcore.ai/
+    about: "For official MindCore support, visit community.mindcore.ai."
