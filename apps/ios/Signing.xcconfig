@@ -1,0 +1,34 @@
+// Default signing values for shared/repo builds.
+// Auto-selected local team overrides live in .local-signing.xcconfig (git-ignored).
+// Manual local overrides can go in LocalSigning.xcconfig (git-ignored).
+
+#include "build/Version.xcconfig"
+
+MINDCORE_CODE_SIGN_STYLE = Manual
+MINDCORE_CODE_SIGN_IDENTITY = Apple Development
+MINDCORE_CODE_SIGN_ENTITLEMENTS = Sources/MindCore.entitlements
+MINDCORE_DEVELOPMENT_TEAM = FWJYW4S8P8
+
+MINDCORE_APP_BUNDLE_ID = ai.mindcorefoundation.app
+MINDCORE_SHARE_BUNDLE_ID = ai.mindcorefoundation.app.share
+MINDCORE_APP_GROUP_ID = group.ai.mindcorefoundation.app.shared
+MINDCORE_WATCH_APP_BUNDLE_ID = ai.mindcorefoundation.app.watchkitapp
+MINDCORE_ACTIVITY_WIDGET_BUNDLE_ID = ai.mindcorefoundation.app.activitywidget
+MINDCORE_APNS_ENTITLEMENT_ENVIRONMENT = development
+
+MINDCORE_APP_PROFILE = ai.mindcorefoundation.app Development
+MINDCORE_SHARE_PROFILE = ai.mindcorefoundation.app.share Development
+MINDCORE_ACTIVITY_WIDGET_PROFILE =
+MINDCORE_WATCH_APP_PROFILE =
+
+// Keep local includes after defaults: xcconfig is evaluated top-to-bottom,
+// so later assignments in local files override the defaults above.
+#include? ".local-signing.xcconfig"
+#include? "LocalSigning.xcconfig"
+
+// Debug products install alongside release products and keep their app-group data separate.
+MINDCORE_DEBUG_APP_BUNDLE_ID = $(MINDCORE_APP_BUNDLE_ID).debug
+MINDCORE_DEBUG_SHARE_BUNDLE_ID = $(MINDCORE_DEBUG_APP_BUNDLE_ID).share
+MINDCORE_DEBUG_ACTIVITY_WIDGET_BUNDLE_ID = $(MINDCORE_DEBUG_APP_BUNDLE_ID).activitywidget
+MINDCORE_DEBUG_WATCH_APP_BUNDLE_ID = $(MINDCORE_DEBUG_APP_BUNDLE_ID).watchkitapp
+MINDCORE_DEBUG_APP_GROUP_ID = $(MINDCORE_APP_GROUP_ID).debug
