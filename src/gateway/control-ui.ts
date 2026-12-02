@@ -54,12 +54,12 @@ function renderMarkdown(container,source){
 container.replaceChildren();
 const fragment=document.createDocumentFragment();
 function inline(parent,line){
-const pattern=/(\`[^\`]*\`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
+const pattern=/(\x60[^\x60]*\x60|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
 let last=0,match;
 while((match=pattern.exec(line))){
 if(match.index>last)parent.appendChild(document.createTextNode(line.slice(last,match.index)));
 const token=match[0];
-if(token[0]==="`"){const code=document.createElement("code");code.textContent=token.slice(1,-1);parent.appendChild(code)}
+if(token.charCodeAt(0)===96){const code=document.createElement("code");code.textContent=token.slice(1,-1);parent.appendChild(code)}
 else if(token.startsWith("**")){const strong=document.createElement("strong");strong.textContent=token.slice(2,-2);parent.appendChild(strong)}
 else if(token[0]==="*"){const em=document.createElement("em");em.textContent=token.slice(1,-1);parent.appendChild(em)}
 else{const linkMatch=/^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);if(linkMatch){let url;try{url=new URL(linkMatch[2],location.href)}catch{}if(url&&(url.protocol==="https:"||url.protocol==="http:")){const a=document.createElement("a");a.href=url.href;a.textContent=linkMatch[1];a.target="_blank";a.rel="noopener noreferrer";parent.appendChild(a)}else parent.appendChild(document.createTextNode(linkMatch[1]))}}
