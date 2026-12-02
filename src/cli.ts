@@ -23,6 +23,7 @@ import { OpenAICompatibleEmbeddingAdapter } from "./memory/embedding-adapter.js"
 import { buildMemoryContext } from "./memory/context-builder.js";
 import { FileVectorMemoryStore } from "./storage/vector-memory-store.js";
 import { createFileSystemTools } from "./tools/filesystem-tools.js";
+import { createBrowserTools } from "./tools/browser-cdp.js";
 import { readFileSync, existsSync } from "node:fs";
 import { configFilePath, runSetupWizard } from "./setup-wizard.js";
 import type { AgentMessage } from "./core/types.js";
@@ -110,6 +111,11 @@ async function chat(sessionId: string): Promise<void> {
   const tools = new ToolRegistry(new ToolPolicy({ requireApprovalForAll: config.security.requireToolApproval }));
   const workspaceRoot = process.env.MINDCORE_WORKSPACE ?? process.cwd();
   for (const tool of await createFileSystemTools({ workspaceRoot })) tools.register(tool);
+  const browserCdpEndpoint = process.env.MINDCORE_BROWSER_CDP_URL;
+  if (browserCdpEndpoint) {
+    for (const tool of createBrowserTools(browserCdpEndpoint)) tools.register(tool);
+    stdout.write("Local browser automation enabled (all browser actions require approval).\\n");
+  }
   const coordinator = new AgentCoordinator();
   const specialistRegistries: ToolRegistry[] = [];
   const specialists = [
