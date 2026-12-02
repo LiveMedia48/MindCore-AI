@@ -25,14 +25,12 @@ jobs:
           submodules: false
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Preserve existing MindCore-AI work
+      - name: Preserve existing MindCore-AI work outside the checkout
         shell: bash
         run: |
           mkdir -p /tmp/mindcore-overlay
           git ls-files -z -- ':!:vendor/openclaw' ':!:.gitmodules' ':!:.github/workflows/mindcore-root-import.yml' \
             | tar --null -T - -cf - | tar -xf - -C /tmp/mindcore-overlay
-          mkdir -p mindcore-overlay
-          cp -a /tmp/mindcore-overlay/. mindcore-overlay/
 
       - name: Copy complete upstream source into repository root
         shell: bash
@@ -41,8 +39,9 @@ jobs:
           git clone --depth 1 --branch main https://github.com/openclaw/openclaw.git /tmp/openclaw
           UPSTREAM_SHA="$(git -C /tmp/openclaw rev-parse HEAD)"
           rsync -a --delete --exclude='.git' /tmp/openclaw/ ./
-          mkdir -p .github/workflows
+          mkdir -p .github/workflows mindcore-overlay
           cp /tmp/mindcore-root-import.yml .github/workflows/mindcore-root-import.yml
+          cp -a /tmp/mindcore-overlay/. mindcore-overlay/
           cat > MINDCORE_IMPORT_MANIFEST.md <<EOF
           # MindCore-AI source import
 
