@@ -67,7 +67,7 @@ function nextLocalDay(candidate: number, parts: Record<string, string>, formatte
 
 export function nextCronOccurrence(expression: string, timezone = "UTC", afterMs = Date.now()): number {
   const cron = parseCronExpression(expression);
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone,
     year: "numeric",
     month: "numeric",
