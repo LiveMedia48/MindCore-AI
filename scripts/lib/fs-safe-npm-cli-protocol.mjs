@@ -1,0 +1,1 @@
+export const NPM_CLI_REPORT = "MINDCORE_NPM_CLI:";

@@ -1,0 +1,14 @@
+const MINDCORE_NATIVE_PLUGIN_PACKAGES = new Set([
+  "@openclaw/acpx",
+  "@openclaw/cloudflare",
+  "@openclaw/diffs",
+  "@openclaw/feishu",
+]);
+
+/**
+ * @param {string} packageName
+ * @returns {"" | "code-plugin"}
+ */
+export function resolveMindCoreClawHubPackageFamily(packageName) {
+  return MINDCORE_NATIVE_PLUGIN_PACKAGES.has(packageName) ? "code-plugin" : "";
+}
