@@ -72,7 +72,7 @@ let paragraph=[],list=null,codeLines=null;
 function flushParagraph(){if(!paragraph.length)return;const p=document.createElement("p");paragraph.forEach((line,i)=>{if(i)p.appendChild(document.createElement("br"));inline(p,line)});fragment.appendChild(p);paragraph=[]}
 function flushList(){if(!list)return;fragment.appendChild(list);list=null}
 for(const line of lines){
-if(line.trim().startsWith("```")){flushParagraph();flushList();if(codeLines){const pre=document.createElement("pre"),code=document.createElement("code");code.textContent=codeLines.join("\n");pre.appendChild(code);fragment.appendChild(pre);codeLines=null}else codeLines=[];continue}
+if(line.trim().startsWith(String.fromCharCode(96,96,96))){flushParagraph();flushList();if(codeLines){const pre=document.createElement("pre"),code=document.createElement("code");code.textContent=codeLines.join("\n");pre.appendChild(code);fragment.appendChild(pre);codeLines=null}else codeLines=[];continue}
 if(codeLines){codeLines.push(line);continue}
 const heading=/^(#{1,3})\s+(.+)$/.exec(line);
 const bullet=/^\s*[-*]\s+(.+)$/.exec(line);
