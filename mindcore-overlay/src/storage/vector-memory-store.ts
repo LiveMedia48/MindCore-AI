@@ -1,0 +1,106 @@
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import type { EmbeddingAdapter } from "../memory/embedding-adapter.js";
+
+export interface VectorMemoryRecord {
+  id: string;
+  content: string;
+  embedding: number[];
+  createdAt: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface VectorMemorySearchOptions { topK?: number; minScore?: number; }
+
+function cosineSimilarity(left: number[], right: number[]): number {
+  if (left.length !== right.length || !left.length) throw new Error("Embedding dimensions do not match");
+  let dot = 0;
+  let leftNorm = 0;
+  let rightNorm = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index]!;
+    const b = right[index]!;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
+  }
+  if (!leftNorm || !rightNorm) return 0;
+  return dot / (Math.sqrt(leftNorm) * Math.sqrt(rightNorm));
+}
+
+export class FileVectorMemoryStore {
+  readonly #file: string;
+  readonly #embeddings: EmbeddingAdapter;
+
+  constructor(filePath: string, embeddings: EmbeddingAdapter) {
+    this.#file = resolve(filePath);
+    this.#embeddings = embeddings;
+  }
+
+  async add(content: string, metadata?: Record<string, unknown>): Promise<VectorMemoryRecord> {
+    if (!content.trim()) throw new Error("Memory content cannot be empty");
+    const embedding = await this.#embeddings.embed(content);
+    const records = await this.#read();
+    if (records.length && records[0]!.embedding.length !== embedding.length) throw new Error("Embedding dimension mismatch with existing memories");
+    const record: VectorMemoryRecord = { id: randomUUID(), content, embedding, createdAt: new Date().toISOString(), ...(metadata ? { metadata } : {}) };
+    records.push(record);
+    await this.#save(records);
+    return record;
+  }
+
+  async list(): Promise<VectorMemoryRecord[]> { return this.#read(); }
+
+  async search(query: string, options: VectorMemorySearchOptions = {}): Promise<Array<VectorMemoryRecord & { score: number }>> {
+    if (!query.trim()) return [];
+    const topK = options.topK ?? 5;
+    const minScore = options.minScore ?? -1;
+    if (!Number.isInteger(topK) || topK < 1 || topK > 100) throw new Error("topK must be between 1 and 100");
+    if (!Number.isFinite(minScore) || minScore < -1 || minScore > 1) throw new Error("minScore must be between -1 and 1");
+    const queryEmbedding = await this.#embeddings.embed(query);
+    const records = await this.#read();
+    const scored = records.map((record) => ({ ...record, score: cosineSimilarity(queryEmbedding, record.embedding) }));
+    return scored.filter((record) => record.score >= minScore).sort((a, b) => b.score - a.score).slice(0, topK);
+  }
+
+  async forget(id: string): Promise<boolean> {
+    const records = await this.#read();
+    const remaining = records.filter((record) => record.id !== id);
+    if (remaining.length === records.length) return false;
+    await this.#save(remaining);
+    return true;
+  }
+
+  async #read(): Promise<VectorMemoryRecord[]> {
+    try {
+      const parsed: unknown = JSON.parse(await readFile(this.#file, "utf8"));
+      if (!Array.isArray(parsed)) throw new Error("Vector memory store must contain an array");
+      return parsed.map((value) => {
+        if (!value || typeof value !== "object") throw new Error("Invalid vector memory record");
+        const record = value as Partial<VectorMemoryRecord>;
+        if (typeof record.id !== "string" || typeof record.content !== "string" || typeof record.createdAt !== "string" ||
+            !Array.isArray(record.embedding) || !record.embedding.length ||
+            record.embedding.some((item) => typeof item !== "number" || !Number.isFinite(item))) {
+          throw new Error("Invalid vector memory record");
+        }
+        return record as VectorMemoryRecord;
+      });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return [];
+      throw error;
+    }
+  }
+
+  async #save(records: VectorMemoryRecord[]): Promise<void> {
+    await mkdir(dirname(this.#file), { recursive: true, mode: 0o700 });
+    const temporary = `${this.#file}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, JSON.stringify(records, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+      await rename(temporary, this.#file);
+    } catch (error) {
+      const { unlink } = await import("node:fs/promises");
+      await unlink(temporary).catch(() => undefined);
+      throw error;
+    }
+  }
+}
