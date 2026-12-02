@@ -215,4 +215,44 @@ describe("HttpGateway", () => {
     expect((await fetch(`http://127.0.0.1:${address.port}/v1/models`)).status).toBe(429);
     expect((await fetch(url, options)).status).toBe(429);
   });
+  it("records approval decisions and exposes a bounded authenticated audit history", async () => {
+    const tools = new ToolRegistry();
+    tools.register({
+      name: "audit.task",
+      description: "An auditable operation",
+      requiresApproval: true,
+      inputSchema: z.object({ target: z.string() }),
+      execute: async () => "done"
+    });
+    let call = 0;
+    const auditAdapter: ModelAdapter = {
+      provider: "audit-test",
+      complete: async () => {
+        call += 1;
+        if (call === 1) return { message: { role: "assistant", content: "", toolCalls: [{ id: "audit-call", name: "audit.task", arguments: { target: "file.txt" } }] }, finishReason: "tool_calls" };
+        return { message: { role: "assistant", content: "Finished" }, finishReason: "stop" };
+      }
+    };
+    const gateway = new HttpGateway({ host: "127.0.0.1", port: 0, model: "mock", adapter: auditAdapter, tools, authToken: "audit-secret" });
+    gateways.push(gateway);
+    const address = await gateway.start();
+    const base = `http://127.0.0.1:${address.port}`;
+    const headers = { authorization: "Bearer audit-secret", "content-type": "application/json" };
+    const chat = fetch(`${base}/v1/chat/completions`, { method: "POST", headers, body: JSON.stringify({ session_id: "audit-session", messages: [{ role: "user", content: "Do it" }] }) });
+    let pending: { id: string } | undefined;
+    for (let attempt = 0; attempt < 50 && !pending; attempt += 1) {
+      const response = await fetch(`${base}/v1/approvals`, { headers });
+      pending = (await response.json() as { data: Array<{ id: string }> }).data[0];
+      if (!pending) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(pending).toBeDefined();
+    expect((await fetch(`${base}/v1/approvals/history`, { headers })).status).toBe(200);
+    const decision = await fetch(`${base}/v1/approvals/${pending!.id}`, { method: "POST", headers, body: JSON.stringify({ approved: false }) });
+    expect(decision.status).toBe(200);
+    await chat;
+    const history = await fetch(`${base}/v1/approvals/history?limit=10`, { headers });
+    expect(await history.json()).toMatchObject({ data: [{ sessionId: "audit-session", toolName: "audit.task", input: { target: "file.txt" }, outcome: "denied" }] });
+    expect((await fetch(`${base}/v1/approvals/history?limit=101`, { headers })).status).toBe(400);
+    expect((await fetch(`${base}/v1/approvals/history`)).status).toBe(401);
+  });
 });
