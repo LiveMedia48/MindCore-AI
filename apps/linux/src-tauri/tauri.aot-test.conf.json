@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MindCore-Tauri AOT",
+  "identifier": "ai.mindcore.tauri.aot",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["mindcore-aot"]
+      }
+    },
+    "updater": {
+      "endpoints": []
+    }
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "macOS": {
+      "minimumSystemVersion": "26.2",
+      "entitlements": "aot-test.entitlements.plist"
+    }
+  }
+}

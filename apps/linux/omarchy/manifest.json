@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mindcore.desktop",
+  "name": "MindCore",
+  "version": "1.0.0",
+  "author": "MindCore",
+  "description": "MindCore agents, sessions, activity, attention indicators, and quick prompts",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "MindCore",
+    "category": "AI",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

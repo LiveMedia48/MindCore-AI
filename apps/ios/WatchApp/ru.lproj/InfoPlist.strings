@@ -1,0 +1,4 @@
+/* MindCore source: "MindCore connects this Apple Watch directly to your Gateway on trusted local networks." */
+"NSLocalNetworkUsageDescription" = "MindCore подключает эти Apple Watch напрямую к вашему Gateway в доверенных локальных сетях.";
+/* MindCore source: "MindCore uses the microphone for voice conversations you start on Apple Watch." */
+"NSMicrophoneUsageDescription" = "MindCore использует микрофон для голосовых разговоров, которые вы начинаете на Apple Watch.";
