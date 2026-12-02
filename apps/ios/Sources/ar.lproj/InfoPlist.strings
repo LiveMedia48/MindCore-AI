@@ -1,0 +1,32 @@
+/* MindCore source: "MindCore uses Bluetooth to securely set up a nearby ESP device when you choose device setup." */
+"NSBluetoothAlwaysUsageDescription" = "يستخدم MindCore تقنية Bluetooth لإعداد جهاز ESP قريب بأمان عندما تختار إعداد جهاز.";
+/* MindCore source: "MindCore uses your calendars to show events and scheduling context when you enable calendar access." */
+"NSCalendarsFullAccessUsageDescription" = "يستخدم MindCore تقاويمك لعرض الأحداث وسياق الجدولة عند تمكين الوصول إلى التقويم.";
+/* MindCore source: "MindCore uses your calendars to show events and scheduling context when you enable calendar access." */
+"NSCalendarsUsageDescription" = "يستخدم MindCore تقاويمك لعرض الأحداث وسياق الجدولة عند تمكين الوصول إلى التقويم.";
+/* MindCore source: "MindCore uses your calendars to add events when you enable calendar access." */
+"NSCalendarsWriteOnlyAccessUsageDescription" = "يستخدم MindCore تقاويمك لإضافة أحداث عند تمكين الوصول إلى التقويم.";
+/* MindCore source: "MindCore uses the camera when you scan a Gateway or device setup QR code or ask your paired Gateway or assistant to capture a photo or short video from this iPhone, for example to connect to your Gateway or show your assistant a document, device screen, or workspace." */
+"NSCameraUsageDescription" = "يستخدم MindCore الكاميرا عندما تمسح رمز QR لإعداد Gateway أو جهاز، أو تطلب من Gateway المقترنة أو من مساعدك التقاط صورة أو مقطع فيديو قصير باستخدام هذا الـ iPhone، وذلك مثلاً للاتصال بـ Gateway الخاصة بك أو لعرض مستند أو شاشة جهاز أو مساحة عمل على مساعدك.";
+/* MindCore source: "MindCore uses your contacts so you can search and reference people while using the assistant." */
+"NSContactsUsageDescription" = "يستخدم MindCore جهات اتصالك لتتمكن من البحث عن الأشخاص والإشارة إليهم أثناء استخدام المساعد.";
+/* MindCore source: "MindCore reads your steps, sleep, resting heart rate, and workouts from the Apple Health app to create summaries you request and send them through your Gateway to your configured AI provider." */
+"NSHealthShareUsageDescription" = "يقرأ MindCore خطواتك ونومك ومعدل نبض قلبك أثناء الراحة وتمارينك من تطبيق Apple Health لإنشاء الملخصات التي تطلبها وإرسالها عبر Gateway إلى مزود الذكاء الاصطناعي الذي أعددته.";
+/* MindCore source: "MindCore does not write to the Apple Health app. It uses read-only data to create summaries you request and send them through your Gateway to your configured AI provider." */
+"NSHealthUpdateUsageDescription" = "لا يكتب MindCore أي بيانات إلى تطبيق Apple Health. بل يستخدم البيانات بصلاحية القراءة فقط لإنشاء الملخصات التي تطلبها وإرسالها عبر Gateway إلى موفّر الذكاء الاصطناعي الذي أعددته.";
+/* MindCore source: "MindCore discovers and connects to your MindCore gateway on the local network." */
+"NSLocalNetworkUsageDescription" = "يكتشف MindCore بوابة MindCore على الشبكة المحلية ويتصل بها.";
+/* MindCore source: "MindCore can share your location in the background when you enable Always." */
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يمكن لـ MindCore مشاركة موقعك في الخلفية عند تمكين «دائمًا».";
+/* MindCore source: "MindCore uses your location when you allow location sharing." */
+"NSLocationWhenInUseUsageDescription" = "يستخدم MindCore موقعك عندما تسمح بمشاركة الموقع.";
+/* MindCore source: "MindCore uses the microphone for realtime chat, voice wake, push-to-talk, and voice notes." */
+"NSMicrophoneUsageDescription" = "يستخدم MindCore الميكروفون للدردشة في الوقت الفعلي، والتنشيط الصوتي، والضغط للتحدث، والملاحظات الصوتية.";
+/* MindCore source: "MindCore may use motion data to support device-aware interactions and automations." */
+"NSMotionUsageDescription" = "قد يستخدم MindCore بيانات الحركة لدعم التفاعلات وعمليات الأتمتة التي تراعي الجهاز.";
+/* MindCore source: "MindCore lets your assistant read photos you allow and lets you choose photos to share." */
+"NSPhotoLibraryUsageDescription" = "يتيح MindCore لمساعدك قراءة الصور التي تسمح بها، ويتيح لك اختيار الصور لمشاركتها.";
+/* MindCore source: "MindCore uses your reminders to list, add, and complete tasks when you enable reminders access." */
+"NSRemindersFullAccessUsageDescription" = "يستخدم MindCore تذكيراتك لعرض المهام وإضافتها وإكمالها عند تمكين الوصول إلى التذكيرات.";
+/* MindCore source: "MindCore uses on-device speech recognition for talk mode and voice wake." */
+"NSSpeechRecognitionUsageDescription" = "يستخدم MindCore ميزة التعرّف على الكلام على الجهاز لوضع التحدث والتنشيط الصوتي.";

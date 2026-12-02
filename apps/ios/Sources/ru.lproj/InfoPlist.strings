@@ -1,0 +1,32 @@
+/* MindCore source: "MindCore uses Bluetooth to securely set up a nearby ESP device when you choose device setup." */
+"NSBluetoothAlwaysUsageDescription" = "MindCore использует Bluetooth для безопасной настройки находящегося поблизости устройства ESP, когда вы выбираете настройку устройства.";
+/* MindCore source: "MindCore uses your calendars to show events and scheduling context when you enable calendar access." */
+"NSCalendarsFullAccessUsageDescription" = "MindCore использует ваши календари для отображения событий и информации для планирования, когда вы разрешаете доступ к календарям.";
+/* MindCore source: "MindCore uses your calendars to show events and scheduling context when you enable calendar access." */
+"NSCalendarsUsageDescription" = "MindCore использует ваши календари для отображения событий и информации для планирования, когда вы разрешаете доступ к календарям.";
+/* MindCore source: "MindCore uses your calendars to add events when you enable calendar access." */
+"NSCalendarsWriteOnlyAccessUsageDescription" = "MindCore использует ваши календари для добавления событий, когда вы разрешаете доступ к календарям.";
+/* MindCore source: "MindCore uses the camera when you scan a Gateway or device setup QR code or ask your paired Gateway or assistant to capture a photo or short video from this iPhone, for example to connect to your Gateway or show your assistant a document, device screen, or workspace." */
+"NSCameraUsageDescription" = "MindCore использует камеру, когда вы сканируете QR-код для настройки Gateway или устройства либо просите сопряжённый Gateway или ассистента сделать фото или записать короткое видео на этом iPhone, например чтобы подключиться к Gateway или показать ассистенту документ, экран устройства или рабочее место.";
+/* MindCore source: "MindCore uses your contacts so you can search and reference people while using the assistant." */
+"NSContactsUsageDescription" = "MindCore использует ваши контакты, чтобы вы могли искать и упоминать людей при работе с ассистентом.";
+/* MindCore source: "MindCore reads your steps, sleep, resting heart rate, and workouts from the Apple Health app to create summaries you request and send them through your Gateway to your configured AI provider." */
+"NSHealthShareUsageDescription" = "MindCore считывает данные о шагах, сне, пульсе в покое и тренировках из приложения Apple Health, чтобы создавать сводки по вашему запросу и отправлять их через ваш Gateway настроенному поставщику ИИ.";
+/* MindCore source: "MindCore does not write to the Apple Health app. It uses read-only data to create summaries you request and send them through your Gateway to your configured AI provider." */
+"NSHealthUpdateUsageDescription" = "MindCore не записывает данные в приложение Apple Health. Он использует данные только для чтения, чтобы создавать запрашиваемые вами сводки и отправлять их через ваш Gateway настроенному провайдеру ИИ.";
+/* MindCore source: "MindCore discovers and connects to your MindCore gateway on the local network." */
+"NSLocalNetworkUsageDescription" = "MindCore обнаруживает ваш шлюз MindCore в локальной сети и подключается к нему.";
+/* MindCore source: "MindCore can share your location in the background when you enable Always." */
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "MindCore может передавать ваше местоположение в фоновом режиме, если вы выберете «Всегда».";
+/* MindCore source: "MindCore uses your location when you allow location sharing." */
+"NSLocationWhenInUseUsageDescription" = "MindCore использует вашу геопозицию, когда вы разрешаете делиться ею.";
+/* MindCore source: "MindCore uses the microphone for realtime chat, voice wake, push-to-talk, and voice notes." */
+"NSMicrophoneUsageDescription" = "MindCore использует микрофон для общения в реальном времени, голосовой активации, разговора по нажатию и голосовых заметок.";
+/* MindCore source: "MindCore may use motion data to support device-aware interactions and automations." */
+"NSMotionUsageDescription" = "MindCore может использовать данные о движении для взаимодействий и автоматизаций с учётом состояния устройства.";
+/* MindCore source: "MindCore lets your assistant read photos you allow and lets you choose photos to share." */
+"NSPhotoLibraryUsageDescription" = "MindCore позволяет вашему ассистенту просматривать фотографии, к которым вы разрешили доступ, и даёт вам возможность выбирать фотографии для отправки.";
+/* MindCore source: "MindCore uses your reminders to list, add, and complete tasks when you enable reminders access." */
+"NSRemindersFullAccessUsageDescription" = "MindCore использует ваши напоминания для просмотра, добавления и завершения задач, когда вы разрешаете доступ к напоминаниям.";
+/* MindCore source: "MindCore uses on-device speech recognition for talk mode and voice wake." */
+"NSSpeechRecognitionUsageDescription" = "MindCore использует распознавание речи на устройстве для режима разговора и голосовой активации.";
