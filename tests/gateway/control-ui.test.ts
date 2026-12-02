@@ -12,4 +12,11 @@ describe("Gateway control UI", () => {
     expect(() => new Script(script)).not.toThrow();
     expect(CONTROL_UI_HTML.includes("<script src=")).toBe(false);
   });
+
+  it("renders basic Markdown through DOM text nodes and restricts links to HTTP(S)", () => {
+    expect(CONTROL_UI_HTML).toContain("function renderMarkdown(container,source)");
+    expect(CONTROL_UI_HTML).toContain("document.createTextNode");
+    expect(CONTROL_UI_HTML).toContain('url.protocol==="https:"||url.protocol==="http:"');
+    expect(CONTROL_UI_HTML).toContain('a.rel="noopener noreferrer"');
+  });
 });
