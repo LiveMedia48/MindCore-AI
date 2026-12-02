@@ -1,0 +1,27 @@
+{
+  "name": "@openclaw/policy",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore policy doctor checks for workspace conformance",
+  "type": "module",
+  "dependencies": {
+    "json5": "2.2.3"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
