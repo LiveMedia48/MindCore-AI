@@ -1,0 +1,7 @@
+<resources>
+    <string-array name="ask_mindcore_query_patterns">
+        <item>"MindCore에 질문하기 %1$s"</item>
+        <item>"MindCore에 %1$s 요청하기"</item>
+        <item>"MindCore를 열고 %1$s 질문하기"</item>
+    </string-array>
+</resources>

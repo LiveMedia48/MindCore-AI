@@ -1,0 +1,7 @@
+<resources>
+    <string-array name="ask_mindcore_query_patterns">
+        <item>ask MindCore $prompt</item>
+        <item>tell MindCore to $prompt</item>
+        <item>open MindCore and ask $prompt</item>
+    </string-array>
+</resources>

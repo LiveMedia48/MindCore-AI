@@ -1,0 +1,7 @@
+<resources>
+    <string-array name="ask_mindcore_query_patterns">
+        <item>"MindCore\'a sor %1$s"</item>
+        <item>"MindCore\'a %1$s komutunu ver"</item>
+        <item>"MindCore\'ı aç ve %1$s isteğini gönder"</item>
+    </string-array>
+</resources>

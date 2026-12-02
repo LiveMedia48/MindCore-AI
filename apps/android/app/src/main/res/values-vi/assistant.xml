@@ -1,0 +1,7 @@
+<resources>
+    <string-array name="ask_mindcore_query_patterns">
+        <item>"hỏi MindCore %1$s"</item>
+        <item>"yêu cầu MindCore %1$s"</item>
+        <item>"mở MindCore và hỏi %1$s"</item>
+    </string-array>
+</resources>
