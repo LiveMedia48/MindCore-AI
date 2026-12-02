@@ -54,7 +54,7 @@ function renderMarkdown(container,source){
 container.replaceChildren();
 const fragment=document.createDocumentFragment();
 function inline(parent,line){
-const pattern=/(`[^`]*`|**[^*]+**|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
+const pattern=/(\`[^\`]*\`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
 let last=0,match;
 while((match=pattern.exec(line))){
 if(match.index>last)parent.appendChild(document.createTextNode(line.slice(last,match.index)));
