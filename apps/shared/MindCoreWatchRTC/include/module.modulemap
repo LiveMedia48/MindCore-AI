@@ -1,0 +1,4 @@
+module MindCoreWatchRTC {
+    header "MindCoreWatchRTC.h"
+    export *
+}
