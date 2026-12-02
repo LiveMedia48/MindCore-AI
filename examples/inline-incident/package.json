@@ -1,0 +1,23 @@
+{
+  "name": "mindcore-inline-incident-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "controlUi": "./control-ui.ts"
+  },
+  "scripts": {
+    "build": "mindcore plugins build --root .",
+    "validate": "mindcore plugins validate --root ."
+  },
+  "peerDependencies": {
+    "mindcore-ai": "*"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "mindcore-ai": "workspace:*"
+  }
+}

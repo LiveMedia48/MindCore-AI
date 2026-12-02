@@ -1,0 +1,28 @@
+{
+  "name": "@openclaw/agentsapi",
+  "version": "2026.11.12",
+  "description": "MindCore OpenAI Agents API harness with hosted or self-hosted sessions.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "dependencies": {
+    "openai": "7.47.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12"
+    }
+  }
+}

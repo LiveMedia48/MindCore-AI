@@ -1,0 +1,15 @@
+{
+  "name": "@openclaw/azure-speech",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore Azure Speech plugin",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

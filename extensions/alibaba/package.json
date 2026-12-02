@@ -1,0 +1,15 @@
+{
+  "name": "@openclaw/alibaba-provider",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore Alibaba Model Studio video provider plugin",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
