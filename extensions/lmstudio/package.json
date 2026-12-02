@@ -1,0 +1,12 @@
+{
+  "name": "@openclaw/lmstudio-provider",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore LM Studio provider plugin",
+  "type": "module",
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
