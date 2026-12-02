@@ -1,0 +1,27 @@
+{
+  "name": "@openclaw/geolocation-plugin",
+  "version": "2026.11.12",
+  "description": "MindCore geolocation plugin resolving client IP addresses to a coarse city using a locally cached IP-geolocation database.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "dependencies": {
+    "maxmind": "5.0.7"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12"
+    }
+  }
+}

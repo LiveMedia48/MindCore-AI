@@ -1,0 +1,47 @@
+{
+  "name": "@openclaw/google-meet",
+  "version": "2026.11.12",
+  "description": "MindCore Google Meet participant plugin for joining calls through Chrome or Twilio transports.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore"
+  },
+  "type": "module",
+  "dependencies": {
+    "jszip": "3.10.2",
+    "typebox": "1.4.3"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*",
+    "mindcore-ai": "workspace:*"
+  },
+  "peerDependencies": {
+    "mindcore-ai": ">=2026.11.12"
+  },
+  "peerDependenciesMeta": {
+    "mindcore": {
+      "optional": true
+    }
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:@openclaw/google-meet",
+      "npmSpec": "@openclaw/google-meet",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.4.20"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "mindcoreVersion": "2026.11.12"
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  }
+}

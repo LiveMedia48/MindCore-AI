@@ -1,0 +1,24 @@
+{
+  "name": "@openclaw/github",
+  "version": "2026.11.12",
+  "private": true,
+  "description": "MindCore GitHub link reader plugin",
+  "type": "module",
+  "author": {
+    "name": "MindCore"
+  },
+  "homepage": "https://docs.mindcore.ai/plugins/github",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mindcore/mindcore",
+    "directory": "extensions/github"
+  },
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "mindcore": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
